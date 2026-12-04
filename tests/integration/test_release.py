@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import io
+import posixpath
 import re
 import shutil
 import zipfile
@@ -23,15 +24,20 @@ VERSION = "v9.9.9-revB"
 UF2_MAGIC = b"UF2\n"                    # first word of every UF2 block (0x0A324655)
 STEP_MAGIC = b"ISO-10303-21;"
 JLC_POS_HEADER = ["Designator", "Mid X", "Mid Y", "Layer", "Rotation"]
-COPIED = ("build.yaml", "CHANGELOG.md", "LICENSE-HARDWARE")
-PCB_ORDER = ("gerbers.zip", "bom.csv", "cpl.csv", "README.md", "bare-board/bom.csv", "pcbway/bom.csv")
+COPIED = ("build.yaml", "CHANGELOG.md", "LICENSE-HARDWARE", release.GUIDE)
+PCB_ORDER = ("gerbers.zip", "bom.csv", "cpl.csv", "README.md", "bare-board/bom.csv", "bare-board/gerbers.zip",
+             "pcbway/bom.csv", "pcbway/centroid-panel.csv", "pcbway/centroid-bare-board.csv", "pcbway/README.md")
 CASE_ORDER = ("README.md", "hardware.csv", "jlccnc/worxboard_leg.step", "pcbway/ORDER_NOTES.md")
+# what the PCBWay zip holds per side: the PCBWay uploads only, never the JLC bom.csv / cpl.csv
+KIT_SIDE = ("gerbers.zip", "bare-board/gerbers.zip", "pcbway/bom.csv", "pcbway/centroid-panel.csv",
+            "pcbway/centroid-bare-board.csv", "pcbway/README.md")
 ORDER_FILES = {"pcb/production/left": PCB_ORDER, "pcb/production/right": PCB_ORDER, "case/production": CASE_ORDER}
 
 
 def fake_tree(root: Path) -> None:
     """The output layout of `just all`, with placeholder contents."""
     for name in COPIED:
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, root / name)
     for side in release.SIDES:
         jlc = root / "build" / side / "jlc"
@@ -70,11 +76,14 @@ def test_assets_from_a_fake_tree(tmp_path):
     assert len(uf2s) == 6 and {"worxboard_left_central.uf2", "worxboard_right_peripheral.uf2"} <= uf2s
     assert written == {f"worxboard-{VERSION}-pcb-left.zip", f"worxboard-{VERSION}-pcb-right.zip",
                        f"worxboard-{VERSION}-order-left.zip", f"worxboard-{VERSION}-order-right.zip",
-                       f"worxboard-{VERSION}-case-order.zip",
+                       f"worxboard-{VERSION}-pcbway-pcba.zip", f"worxboard-{VERSION}-case-order.zip",
                        f"worxboard-{VERSION}-case-step.zip", f"worxboard-{VERSION}-case-stl.zip",
                        release.SUMS, *uf2s}
     for asset, names in ((f"worxboard-{VERSION}-order-left", PCB_ORDER), (f"worxboard-{VERSION}-case-order", CASE_ORDER)):
         assert members(out / f"{asset}.zip") == {f"{asset}/{n}" for n in (*names, "LICENSE-HARDWARE")}
+    kit = f"worxboard-{VERSION}-pcbway-pcba"
+    assert members(out / f"{kit}.zip") == {f"{kit}/{n}" for n in (
+        "GUIDE.md", "LICENSE-HARDWARE", *(f"{side}/{f}" for side in release.SIDES for f in KIT_SIDE))}
     top = f"worxboard-{VERSION}-pcb-left/"
     assert members(out / f"worxboard-{VERSION}-pcb-left.zip") == {
         top + f for f in (*release.JLC_FILES, "worxboard-left.step", "edge.dxf", "LICENSE-HARDWARE")}
@@ -88,6 +97,7 @@ def test_assets_from_a_fake_tree(tmp_path):
     notes = (out / release.NOTES).read_text()
     assert "pre-release" in notes and all(f"`{a}`" in notes for a in written)
     assert "Rev B has not been built" in notes and "Rev A" not in notes
+    assert f"`worxboard-{VERSION}-pcbway-pcba.zip`" in notes.split("Assets:")[0], "notes name the PCBWay zip"
 
 
 def test_assembly_is_reproducible(tmp_path):
@@ -112,6 +122,35 @@ def test_order_package_without_pcbway_fails(tmp_path):
     shutil.rmtree(tmp_path / "pcb/production/right/pcbway")
     with pytest.raises(SystemExit, match=re.escape("order-right.zip: no pcbway/ files")):
         release.assemble(tmp_path, tmp_path / "dist", VERSION)
+
+
+def test_pcbway_kit_without_a_centroid_fails(tmp_path):
+    fake_tree(tmp_path)
+    gone = "pcb/production/left/pcbway/centroid-panel.csv"
+    (tmp_path / gone).unlink()
+    with pytest.raises(SystemExit, match=re.escape(gone)):
+        release.assemble(tmp_path, tmp_path / "dist", VERSION)
+
+
+def test_kit_guide_points_into_the_zip_and_at_the_tag():
+    text = ("[a](../pcb/production/left/gerbers.zip) [b](../pcb/production/) [c](deviations.md#revc) "
+            "[d](../LICENSE-HARDWARE) [e](https://www.pcbway.com) [f](#step-by-step)")
+    tag = f"{release.REPO_URL}/blob/{VERSION}"
+    assert release.kit_guide(text, VERSION) == (
+        f"[a](left/gerbers.zip) [b](./) [c]({tag}/docs/deviations.md#revc) "
+        f"[d]({tag}/LICENSE-HARDWARE) [e](https://www.pcbway.com) [f](#step-by-step)")
+
+
+def test_every_file_link_in_the_kit_leads_inside_it():
+    kit = release.pcbway_kit(ROOT, VERSION)
+    pages = {name: release.content(member).decode() for name, member in kit.items() if name.endswith(".md")}
+    assert set(pages) == {"GUIDE.md", "left/pcbway/README.md", "right/pcbway/README.md"}
+    for name, text in pages.items():
+        links = release.LINK.findall(text)
+        files = [t.split("#")[0] for t in links if not t.startswith(("https://", "http://", "#"))]
+        targets = {posixpath.normpath(posixpath.join(posixpath.dirname(name), f)) for f in files}
+        assert targets, f"{name} links no file of the zip"
+        assert targets <= set(kit) | {"."}, f"{name} links files the zip does not have: {targets - set(kit)}"
 
 
 def test_no_case_exports_fails(tmp_path):

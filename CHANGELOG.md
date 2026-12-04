@@ -73,6 +73,13 @@ not confirmed yet ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19). Its gates
   preview. `tests/integration/test_site_pictures.py` checks that every picture the page names is
   committed and every committed one is used. New dependency group `renders` (NumPy, Pillow,
   Playwright), for the renders only. CI is green on `7b11ca7`.
+- **A PCBWay PCBA zip in every release**: `worxboard-<version>-pcbway-pcba.zip` holds what a PCBWay
+  turnkey order of both halves uploads, from the committed `pcb/production/<side>/` (the panel and
+  bare-board Gerbers, `pcbway/bom.csv`, both centroid files and the side README), without the JLC
+  BOM and CPL, and `GUIDE.md`: [docs/ordering-pcbway.md](docs/ordering-pcbway.md) with its links
+  pointing into the zip and to the tagged repository. `tests/integration/release.py` builds it, and
+  `test_release.py` fails if a file is missing, a JLC file is in it, or a file link of the guide or
+  of a side README leads outside it.
 
 ### Changed
 
@@ -118,6 +125,8 @@ not confirmed yet ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19). Its gates
   the rev C boards. The two viewer images show rev C, with a knob at thumb key T3.
 - `layout.svg` shows a knob at T3 and says rev C. The microsite's viewer draws the encoder and a
   stand-in knob there.
+- [docs/ordering-pcbway.md](docs/ordering-pcbway.md) starts from the release's PCBWay zip ("Get the
+  files"), and the release notes send PCBWay buyers to it.
 
 ### Fixed
 

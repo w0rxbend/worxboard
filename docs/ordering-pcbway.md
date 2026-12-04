@@ -16,6 +16,23 @@ is its own item.
 > Read the price from PCBWay's quote: this repo has no estimate for it. Order 2 assembled boards per side (one spare), test them
 > ([build guide](buildguide_en.md)), and only then order the case in aluminium.
 
+## Get the files
+
+Download `worxboard-<version>-pcbway-pcba.zip` from the
+[releases](https://github.com/w0rxbend/worxboard/releases): `v0.4.0-revC` or later, since older
+releases have no encoder and no such zip. Check it against the release's `SHA256SUMS.txt`. Its files
+sit under one top folder, named like the zip:
+
+| In the zip | What it is |
+|---|---|
+| `GUIDE.md` | this page; its links lead into the zip, or to the repository at the release's tag |
+| `left/`, `right/` | each half: `gerbers.zip` (the panel), `bare-board/gerbers.zip`, and `pcbway/` with `bom.csv`, `centroid-panel.csv`, `centroid-bare-board.csv` and the side `README.md` |
+| `LICENSE-HARDWARE` | the hardware licence |
+
+They are the tagged commit's [`pcb/production/<side>/`](../pcb/production/) files, byte for byte,
+which the `pcb` workflow rebuilt and compared on that commit. The JLC BOM and CPL are left out, so
+they cannot be uploaded by mistake.
+
 ## What you upload
 
 PCBWay gets the same Gerbers as JLC, but its own BOM and centroid file, from
@@ -132,6 +149,7 @@ network if a number has no entry.
 | `just pcb-pcbway <side>` | stage P, then copies only `pcbway/` into `pcb/production/<side>/` |
 | `just pcb-production-check <side>` | rebuilds and requires the committed package, `pcbway/` included, to match byte for byte (CI's "Order package" jobs) |
 | `just pcb-mpn` / `just pcb-mpn-check` | refresh `mpn.json` from LCSC / check it covers `design.py` |
+| `uv run python tests/integration/release.py --version <tag>` | the release assets in `dist/`, `worxboard-<tag>-pcbway-pcba.zip` among them; `release.yml` runs it on a `v*` tag |
 
 `pcbway.py` fails, and writes nothing, unless the designators are the JLC BOM's, every centroid lies
 inside its Gerber outline, the panel centroids are the bare-board ones moved by one offset, and
@@ -143,3 +161,7 @@ On the rev C boards (local runs of 2026-12-04, [verification.md](verification.md
 the 154 parts per half without a correction row sit within 0.0067 mm (left) and 0.0066 mm (right)
 of the JLC CPL, the other 47 match once their row is applied again, and
 `just pcb-production-check` rebuilt both packages, `pcbway/` included, with no difference.
+
+`tests/integration/test_release.py` holds the PCBWay zip to the files listed in
+[Get the files](#get-the-files), with no JLC BOM or CPL, and fails if a file link of this page or of
+a side README leads outside the zip.

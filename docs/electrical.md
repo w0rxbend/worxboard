@@ -217,8 +217,8 @@ Cloned from the Corne v4.1 production BOM, with these values:
     8.9 and 19.1 mm on the right. The left flash path was 15.1 mm in rev B (the right one 19.1 mm
     in both revisions): the rev C re-route dropped the GND via beside U2 pin 4 and the locked GND
     tie at C5. U2 pin 4 now reaches the planes through an F.Cu pour strip to the via of C8 and C9,
-    4.85 mm away. This is accepted for rev C, and the owner may revise it; the fix is two locked
-    GND vias and a re-route of both halves
+    4.85 mm away. The owner accepted this for rev C on 2026-12-04; the fix, for a later revision, is
+    two locked GND vias and a re-route of both halves
     ([REVC-12](deviations.md#revc-12-result-the-rev-c-boards-and-order-packages-local-runs-of-2026-12-04)).
 
   `checks.py` also prints, without a gate, how much of U1's GND reaches the largest B.Cu GND piece

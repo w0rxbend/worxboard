@@ -24,8 +24,9 @@ Switches, keycaps, displays, cables and screws come from other shops: see
 > in CI on every push. [verification.md](verification.md#summary) records rev A's gates G1 to G3 as
 > passed; the rev B results are recorded there from the final routed boards. **The rev C boards and
 > order packages passed their gates locally on 2026-12-04, and CI is green on their commit `3b7e127`**
-> ([verification.md](verification.md#rev-c-results)). The rev C design defaults still wait for the
-> owner's answers ([PLANS.md](../PLANS.md#owner-decisions)).
+> ([verification.md](verification.md#rev-c-results)). The owner confirmed the rev C design defaults
+> on 2026-12-04 ([PLANS.md](../PLANS.md#owner-decisions)), and the release `v0.4.0-revC` carries the
+> order packages.
 > Order only from a commit whose `pcb` workflow is green. No board has been built yet. Order 2
 > assembled boards per side (one spare), test them ([build guide](buildguide_en.md)), and only then
 > order the case in aluminium.

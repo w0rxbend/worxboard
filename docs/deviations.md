@@ -2464,8 +2464,8 @@ rev B.1.
 
 The owner asked for the encoders. The choices below (part, pins, footprint, pose, pull-ups, case,
 firmware numbers) are defaults that the agent chose to carry the request out. They are listed as D-5
-to D-19 in [PLANS.md](../PLANS.md#owner-decisions). The owner has not confirmed them and may revise
-them. A design review on 2026-12-04, before the boards were routed, changed three of them: the lug
+to D-19 in [PLANS.md](../PLANS.md#owner-decisions), and the owner confirmed them on 2026-12-04
+(T-30). A design review on 2026-12-04, before the boards were routed, changed three of them: the lug
 slots (REVC-4), the diode position (REVC-6) and the pull-ups (REVC-7). Nothing of rev C has been
 built.
 
@@ -2965,7 +2965,7 @@ from a local run; CI then passed on that commit, both from-scratch rebuilds incl
     11.4 mm² pour island whose nearest via is 2.69 mm away. The review estimates about 1 nH more
     than rev B in the flash's return path, and tens of mV more ground bounce at U2 during flash
     reads: an estimate, not a measurement. The agent accepted it for rev C as a default, and the
-    owner may revise it (PLANS.md PR-22, T-30). The fix: in `route_critical.py`, lock one GND via
+    owner accepted it on 2026-12-04 (PLANS.md PR-22, T-30). The fix: in `route_critical.py`, lock one GND via
     beside U2 pin 4 and one beside C5's GND pad, as for U1's caps, and hold both pads to the
     0.84 mm cap GND via gate of `checks.py`; then re-route both halves (about 50 minutes) and
     rebuild the order files.

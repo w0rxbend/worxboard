@@ -11,7 +11,8 @@ the displays, the switches, the keycaps and the two knobs.
 > Rev C (rev B plus a rotary encoder with push switch at thumb key T3 of each half, in place of the
 > End and PgDn switches, [deviations.md](deviations.md)) has **not been built yet**. Nothing has run
 > on hardware. Its boards and order packages passed their gates locally on 2026-12-04, and then in
-> CI on commit `3b7e127` ([verification.md](verification.md#rev-c-results)). Order the boards as
+> CI on commit `3b7e127` ([verification.md](verification.md#rev-c-results)). Order the boards from
+> the release `v0.4.0-revC`, as [ordering-pcbway.md](ordering-pcbway.md) or
 > [ordering-jlcpcb.md](ordering-jlcpcb.md) describes. Read [electrical.md](electrical.md) once before
 > you start.
 
@@ -121,8 +122,9 @@ Test each board on its own, before anything is fitted, so any fault is easy to r
    artifact of a green
    [firmware workflow run](https://github.com/w0rxbend/worxboard/actions/workflows/firmware.yml)
    on that commit, or build it with `just fw` ([firmware.md](firmware.md#get-the-firmware)). Every
-   revision uses the same file names. The releases so far, `v0.1.0-revA` to `v0.3.0-revB`, hold
-   rev A and rev B firmware: with it, the knobs of a rev C board do nothing when turned.
+   revision uses the same file names. `v0.4.0-revC` is the first release with rev C firmware; the
+   releases `v0.1.0-revA` to `v0.3.0-revB` hold rev A and rev B firmware, and with it the knobs of
+   a rev C board do nothing when turned.
 3. Drag the right `.uf2` onto `RPI-RP2`:
    - left board: `worxboard_left_central.uf2`
    - right board: `worxboard_right_peripheral.uf2`
@@ -287,7 +289,7 @@ same on every layer. A press is the key the knob replaced: End on the left, PgDn
 | Right half dark with one cable | Check JP1 is bridged on **both** halves and F1 has not tripped (unplug for a minute). |
 | One key dead | Re-seat the switch; check the socket's two pads and the diode next to it ([matrix.md](matrix.md#sockets-and-diodes) gives the SK/D references). |
 | A knob turns the wrong way, or gives two actions per detent | A firmware setting, not a soldering fault: see [firmware.md](firmware.md#known-issues). |
-| A knob does nothing when turned, but its click works | Was the board flashed with firmware built for rev C? The releases so far, `v0.1.0-revA` to `v0.3.0-revB`, hold older images with the same file names and no knob support ([step 2](#2-flash-and-test-the-bare-boards)). Then check the encoder's row of three joints (A, C, B) on the bottom side, and the pull-ups R17 and R18 beside the RP2040. |
+| A knob does nothing when turned, but its click works | Was the board flashed with firmware built for rev C? The releases before `v0.4.0-revC`, `v0.1.0-revA` to `v0.3.0-revB`, hold older images with the same file names and no knob support ([step 2](#2-flash-and-test-the-bare-boards)). Then check the encoder's row of three joints (A, C, B) on the bottom side, and the pull-ups R17 and R18 beside the RP2040. |
 | A knob's click is dead | Check the encoder's row of two joints and the diode D135 between its lugs. If the knob sits too low, it lands on the case or on the encoder's collar before the switch clicks. |
 | A whole row or column dead | See [matrix.md](matrix.md) for the GPIO of that row or column and check that pin on the RP2040. |
 | Display blank | Re-seat the module in J3, LCD up, reaching toward you. Check the header's five joints on the module, and the pin order against [pinout.md](pinout.md#display-header-j3). |

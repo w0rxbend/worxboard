@@ -5,10 +5,10 @@ The resume point for the production-readiness workflow ([`GOALS.md`](GOALS.md),
 
 ## Current state
 
-- **Phase:** 6, rev C (owner request, December 2026): rotary encoders at thumb key T3. Done locally on 2026-12-04: layout, case and firmware (T-19 to T-21), both boards re-routed (T-22), both order packages (T-23), the integration tests (T-24), the docs and site (T-25), the review of the change set and of the hand-written docs, with their fixes (T-26), and the `worxboard2` gate (T-29). Rev C is on `main` since 2026-12-04 (`3b7e127`), and CI is green on it. Phase 3, the order, waits for rev C. Phases 1 and 2 are done.
-- **Level:** rev C is below L1: CI is green on its commit `3b7e127`, but the owner's answers (T-30) are open, and PR-22 is accepted by the agent and not yet by the owner. Rev B (`v0.3.0-revB`) is below L1 too: CI is green on its release commit `c41549c`, but PR-01 and PR-02 stay open until T-12.
-- **Next task:** for the owner, T-30 (see "Waiting on owner"). Agent task still open: T-28 (PR-20). After that T-12 on the order day (owner): `just pcb-stock left 5` / `right 5`, the quote, and the placement preview.
-- **Board revision:** rev C on `main` at `3b7e127`: routed, CI green, not built. Board sha256: left `f4bfd476bcc5e599…`, right `1a1b95df2c5f3bc6…` (deviation REVC-12). The last release is rev B, the pre-release `v0.3.0-revB` (re-routed for the crystal swap, REVB-10; not built). `v0.2.0-revB` is the routing before the swap.
+- **Phase:** 6, rev C (owner request, December 2026): rotary encoders at thumb key T3. Done locally on 2026-12-04: layout, case and firmware (T-19 to T-21), both boards re-routed (T-22), both order packages (T-23), the integration tests (T-24), the docs and site (T-25), the review of the change set and of the hand-written docs, with their fixes (T-26), and the `worxboard2` gate (T-29). Rev C is on `main` since 2026-12-04 (`3b7e127`), and CI is green on it. On 2026-12-04 the owner confirmed its defaults (T-30) and asked for the release: rev C is the pre-release `v0.4.0-revC`. Phase 3, the order, is next. Phases 1 and 2 are done.
+- **Level:** rev C is below L1: CI is green on its commit `3b7e127`, and the owner confirmed its defaults and accepted PR-22 (T-30), but PR-01 and PR-02 stay open until T-12, as for rev B, and PR-20 until T-28. Rev B (`v0.3.0-revB`) is below L1 too: CI is green on its release commit `c41549c`, but PR-01 and PR-02 stay open until T-12.
+- **Next task:** T-12 on the order day (owner), from `v0.4.0-revC`: `just pcb-stock left 5` / `right 5`, the quote, and the placement preview ([ordering-pcbway.md](docs/ordering-pcbway.md) or [ordering-jlcpcb.md](docs/ordering-jlcpcb.md)). Agent task still open: T-28 (PR-20).
+- **Board revision:** rev C, the pre-release `v0.4.0-revC` (the boards of `3b7e127`): routed, CI green, not built. Board sha256: left `f4bfd476bcc5e599…`, right `1a1b95df2c5f3bc6…` (deviation REVC-12). The release before it is rev B, the pre-release `v0.3.0-revB` (re-routed for the crystal swap, REVB-10; not built). `v0.2.0-revB` is the routing before the swap.
 - **Last verified commit:** `3b7e127` (rev C): CI green on `layout`, `firmware`, `case` and `pcb` (runs 47348268429, 47348268570, 47348268503, 47348268479). Both boards rebuilt from scratch byte for byte, both order packages equal `pcb/production`, and the renders differ by 0 pixels. Rev B's is `c41549c`, the release commit of `v0.3.0-revB`.
 
 ## Open findings
@@ -31,7 +31,7 @@ The resume point for the production-readiness workflow ([`GOALS.md`](GOALS.md),
 | PR-R1 | — | rejected: the datasheet keeps the current WS2812 waveform; T-04 put the window in the DTS comment and in `fw-check` |
 | PR-20 | MINOR | open: the case drawing PDFs are not byte-deterministic (T-28). `production-check` passes on the rendered drawings |
 | PR-21 | MINOR | fixed: `firmware/zmk/tests/test_worxboard2_mirror.py` (T-29, a review fix of 2026-12-04, in `3b7e127`) |
-| PR-22 | MINOR | accepted for rev C by the agent, open for the owner (T-30): on the left board C5 to U2 pin 4 is 24.4 mm of GND copper (rev B 15.1 mm, gate 30 mm). The fix re-routes both halves (deviation REVC-12) |
+| PR-22 | MINOR | accepted for rev C by the owner on 2026-12-04 (T-30): on the left board C5 to U2 pin 4 is 24.4 mm of GND copper (rev B 15.1 mm, gate 30 mm). The fix re-routes both halves (deviation REVC-12) |
 
 ## Crystal candidates (T-07, for D-2)
 
@@ -62,33 +62,22 @@ hardware design guide's minimal design, and add JLC's footprint record of the pa
 - D-3 = no batch. The copper fixes wait for rev C, since D-1 keeps the copper.
 - D-4 = keep `RGB_TOG` (revised 2026-11-28, after PR-10 was withdrawn). Suspend stays as it is, with a doc note.
 
-## Rev C defaults (2026-12-04, not confirmed)
+## Rev C defaults (confirmed by the owner on 2026-12-04)
 
 The owner asked for rotary encoders in place of the End and PgDn keys. D-5 to D-19 in
-[`PLANS.md`](PLANS.md#rev-c-defaults-d-5-to-d-19-chosen-by-the-agent-not-yet-confirmed) are the
-agent's defaults for that request. **The owner has answered none of them.** Rev C is built on them
-until the owner revises one.
+[`PLANS.md`](PLANS.md#rev-c-defaults-d-5-to-d-19-chosen-by-the-agent-confirmed-by-the-owner) are the
+agent's defaults for that request. **The owner confirmed all of them on 2026-12-04, with no
+revision**, and accepted the four departures of the routed boards in REVC-12, PR-22 among them (T-30).
 
 ## Waiting on owner
 
-1. **Review the rev C defaults D-5 to D-19** (T-30). The ones marked "seed" re-route both boards
-   when they change: the part, the pins, the footprint, the pose, the pull-ups, the T3 diode. Also
-   accept or reject the departures of the routed boards in
-   [REVC-12](docs/deviations.md#revc-12-result-the-rev-c-boards-and-order-packages-local-runs-of-2026-12-04):
-   R17 / R18 at 6.6–6.8 mm from U1's pins, the vias and phase tracks under the encoder body (they
-   need tented vias), and the left `ENC_A` crossing `ROW4` on In2 (about 17 mV). A fourth one came
-   from the review, and the agent accepted it for rev C (PR-22): on the left board the re-route
-   dropped the GND via beside the flash U2 pin 4 and the locked GND tie at C5, so C5 reaches U2
-   pin 4 over 24.4 mm of GND copper (rev B 15.1 mm; right half 19.1 mm; gate 30 mm). To undo it,
-   lock two GND vias in `route_critical.py`, re-route both halves (about 50 min) and rebuild the
-   order files.
-2. **The release.** Version 0.4.0 and the tag `v0.4.0-revC` only on the owner's word (D-7).
-3. **JLC, at file confirmation** (T-12, REVC-11): does JLC solder the encoder with an iron or on a
-   wave; can it handle and pack a part 24.5 mm high; it must not wash the boards.
-4. **The knobs.** Buy two that meet the limits in
+1. **The fab, JLC or PCBWay, at file confirmation** (T-12, REVC-11): does it solder the encoder
+   with an iron or on a wave; can it handle and pack a part 24.5 mm high; it must not wash the
+   boards.
+2. **The knobs.** Buy two that meet the limits in
    [`docs/shopping-list.md`](docs/shopping-list.md#encoder-knobs): 6 mm D shaft, at most 18 mm wide,
    bottom at least 13.5 mm above the PCB.
-5. **Bring-up, on the first boards** (T-14, [`docs/bringup.md`](docs/bringup.md)): the direction of
+3. **Bring-up, on the first boards** (T-14, [`docs/bringup.md`](docs/bringup.md)): the direction of
    both knobs, one action per detent, and the click.
 
 ## Log
@@ -188,3 +177,10 @@ until the owner revises one.
   and `just docs-check` was clean. CI on `7b11ca7` is green: `layout` (52 layout tests; 161
   integration tests passed, 84 skipped by design), `firmware`, `case`, and `pcb` with both
   from-scratch rebuilds (runs 47409362487, 47409362389, 47409362592, 47409362465).
+- 2026-12-04. T-30 done: the owner confirmed D-5 to D-19 and the four departures of REVC-12, PR-22
+  among them, with no revision, and asked for the release with a PCBWay PCBA package and its
+  guide. Before the release, every local gate ran again on `2bcf49a` and passed, 34 of 34, with a
+  clean tree (245 integration tests passed, none skipped). `release.py` adds the asset
+  `worxboard-<version>-pcbway-pcba.zip` (both halves' PCBWay uploads and `GUIDE.md`, the PCBWay
+  guide with its links pointing into the zip); `docs/ordering-pcbway.md` gets "Get the files".
+  Released as the pre-release `v0.4.0-revC`.

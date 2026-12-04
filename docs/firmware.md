@@ -33,8 +33,8 @@ listed under [future work](#future-work). No row has been removed: all six build
   peripheral (see below), and that the checked-out ZMK matches the pin.
 - **Release**: a tagged `v*` release attaches the same `.uf2` files, built from the tagged commit
   (`release.yml`). The file names are the same in every revision, so flash firmware from the commit
-  the boards were ordered from. The releases so far, `v0.1.0-revA` to `v0.3.0-revB`, hold rev A and
-  rev B firmware, without the [knobs](#knobs).
+  the boards were ordered from. `v0.4.0-revC` is the first release with the [knobs](#knobs); the
+  releases `v0.1.0-revA` to `v0.3.0-revB` hold rev A and rev B firmware, without them.
 - **Locally**: `just fw` builds every row (or `just fw <artifact>…` the named ones) in Docker
   (`zmkfirmware/zmk-build-arm:stable`) into `build/fw/`. The west workspace lives in `build/fw-ws/`,
   outside the source tree (deviation WS1-2); `just fw-west` refreshes it only when `west.yml` changes.

@@ -91,7 +91,7 @@ or on a built board. **COSMETIC** has no effect on function.
 | PR-19 | VERIFY | electrical | Rev B power budget: F1's hold, U6's limit and the 8 % cap are all estimates until measured | Measure in bring-up (`docs/bringup.md`) | T-14 |
 | PR-20 | MINOR | tooling | The case drawings are not byte-deterministic. `just order` runs `case/drawings.py` without a fixed hash seed, and each of the two top-shell drawing PDFs has two byte variants (`PYTHONHASHSEED=0` changes the right top, `=1` the left top). `just production-check` still passes: it compares the rendered drawings when the bytes differ ("same PDF drawings"). Found in the rev C case work, 2026-12-04; not fixed | Give the `order` recipe a fixed hash seed, as the PCB recipes have, or make `drawings.py` independent of the seed. Then regenerate `case/production/` once | T-28 |
 | PR-21 | MINOR | firmware | `worxboard2` (RP2350A) is a copy kept by hand. Its knob nodes, its EC11 trigger default and its LED chain length equal the RP2040 board's today (checked by hand on all six `build.yaml` rows, 2026-12-04). But `just fw-check` gates only the two core rows, so no recipe keeps the copy right | Run the knob and chain rules of `fw_check.py` on the two `worxboard2` rows too, or compare the two board folders in a test. **Closed 2026-12-04** (a review fix, in `3b7e127`): `firmware/zmk/tests/test_worxboard2_mirror.py` compares the knob nodes, the EC11 trigger choice, the chain length and the `.dts` knob enables with `worxboard`'s text in `just fw-check-tests` | T-29 (done) |
-| PR-22 | MINOR | PCB | Left board, rev C: the re-route dropped the GND via beside the flash U2 pin 4 and the locked GND tie at C5. `checks.py` "C5 (flash cap) GND -> U2 pin 4" gives 24.4 mm (rev B 15.1 mm; the right half 19.1 mm in both revisions; gate 30 mm, ORDER-4), so the margin fell from 14.9 to 5.6 mm. Found by the review (T-26), 2026-12-04 | **Accepted for rev C** as an agent default; the owner may revise it (T-30). Fix if wanted: lock one GND via beside U2 pin 4 and one beside C5's GND pad in `route_critical.py`, re-route both halves (about 50 min) and rebuild the order files (deviation REVC-12) | T-30 |
+| PR-22 | MINOR | PCB | Left board, rev C: the re-route dropped the GND via beside the flash U2 pin 4 and the locked GND tie at C5. `checks.py` "C5 (flash cap) GND -> U2 pin 4" gives 24.4 mm (rev B 15.1 mm; the right half 19.1 mm in both revisions; gate 30 mm, ORDER-4), so the margin fell from 14.9 to 5.6 mm. Found by the review (T-26), 2026-12-04 | **Accepted for rev C** by the owner on 2026-12-04 (T-30). Fix if wanted: lock one GND via beside U2 pin 4 and one beside C5's GND pad in `route_critical.py`, re-route both halves (about 50 min) and rebuild the order files (deviation REVC-12) | T-30 |
 
 ### Rejected finding (keep it rejected)
 
@@ -121,11 +121,11 @@ Each decision blocks the tasks listed with it. Record the answer in `STATUS.md`.
 - **D-4 (PR-10, -11), RGB behaviour.** Recommended: replace `RGB_TOG` with explicit `RGB_ON` and
   `RGB_OFF`, and leave suspend as it is, with a note in the docs.
 
-### Rev C defaults (D-5 to D-19): chosen by the agent, not yet confirmed
+### Rev C defaults (D-5 to D-19): chosen by the agent, confirmed by the owner
 
 The owner asked for rotary encoders in place of the End and PgDn keys (December 2026). The choices
-below are the agent's, made to carry that request out. **The owner has not confirmed any of them
-and may revise each one** (T-30). "Seed" marks a choice that is in the routed copper: a change
+below are the agent's, made to carry that request out. **The owner confirmed all of them on
+2026-12-04** (T-30). "Seed" marks a choice that is in the routed copper: a change
 re-routes both boards. The reasons and the sources are in the
 [REVC deviations](docs/deviations.md#revc-rev-c-a-rotary-encoder-with-push-switch-at-thumb-key-t3-layout-pcb-firmware-case-docs).
 D-19 was added, and D-9 and D-14 were changed, by a design review on 2026-12-04, before routing.
@@ -330,13 +330,14 @@ This phase did not follow two rules of this file:
   - Verify: `just fw-check-tests`. The gate fails on a scratch copy with one changed value.
   - Result on 2026-12-04, as a review fix: a test alone, `firmware/zmk/tests/test_worxboard2_mirror.py`, which `just fw-check-tests`, `just fw` and the firmware workflow already run. `just fw-check-tests` ran 25 tests, OK. Seven scratch copies with one changed value each (phases uncrossed, the EC11 choice removed, chain length 37, the trigger on its own thread, the sensors swapped, the right half enabling the left knob, 80 steps) fail it.
   - Files: `firmware/zmk/scripts/fw_check.py`, `firmware/firmware.just`, `firmware/zmk/tests/`. Size: S.
-- [ ] **T-30 [owner].** Review D-5 to D-19 and the departures in deviation REVC-12 (PR-22 among them), and revise what should differ. Then decide about the release (`v0.4.0-revC`, D-7). The commit and the push are done: rev C is on `main` (`3b7e127`), and CI is green on it.
+- [x] **T-30 [owner].** Review D-5 to D-19 and the departures in deviation REVC-12 (PR-22 among them), and revise what should differ. Then decide about the release (`v0.4.0-revC`, D-7). The commit and the push are done: rev C is on `main` (`3b7e127`), and CI is green on it.
+  - Result on 2026-12-04: the owner confirmed D-5 to D-19 and the four departures of REVC-12, PR-22 among them, with no revision, and asked for the release, with a PCBWay PCBA package and its guide among the assets: version 0.4.0, tag `v0.4.0-revC`.
 
 #### Checkpoint 4 (rev C desk-verified)
 
 - [x] T-22 to T-26 are done and the Definition of Done holds on the commit (no PR, at the owner's request): CI green on `layout`, `firmware`, `pcb` and `case`, with the `rebuild` and `production` jobs, on `3b7e127` (2026-12-04).
-- [ ] The owner has confirmed or revised D-5 to D-19 and the departures in REVC-12, PR-22 among them (T-30).
-- [ ] The release: version 0.4.0 and the tag `v0.4.0-revC` only on the owner's word (D-7).
+- [x] The owner has confirmed or revised D-5 to D-19 and the departures in REVC-12, PR-22 among them (T-30): all confirmed on 2026-12-04.
+- [x] The release: version 0.4.0 and the tag `v0.4.0-revC` only on the owner's word (D-7): given on 2026-12-04.
 - [ ] Phase 3 then runs on the rev C boards (owner): the stock check covers C470754, and JLC answers the encoder questions of REVC-11 at file confirmation.
 
 ## Risks

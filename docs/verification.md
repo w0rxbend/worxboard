@@ -28,6 +28,15 @@ boards were routed again in full. [REVC-12](deviations.md#revc-12-result-the-rev
 has the route figures, the outcome of the review (row 11) and the places where the routed boards
 depart from the spec. Order only from a commit on which the `pcb` workflow is green.
 
+**Again before the release `v0.4.0-revC`, on 2026-12-04, on `2bcf49a`:** every local gate passed,
+34 of 34, and left the tree unchanged: the layout check and the generated docs; the firmware dtsi,
+keymap, unit and rotation tests, all six builds and `fw-check`; `pcb-mpn-check`; on each half the
+ERC and netlist check, the DRC with `checks.py`, the fab outputs, the render check and the order
+package rebuilt byte for byte, `pcbway/` included; the case tests, `just model`, the plates,
+`just fitcheck`, `just corners`, the renders, `just order` and the case `production-check`;
+`pytest tests/integration` (245 passed, 0 skipped); `just docs-check`; `just site`; and a dry run of
+the release assembly.
+
 | # | Gate | Left | Right |
 |---|---|---|---|
 | 1 | `uv run pytest layout`; `uv run python -m layout.export --check` | 52 passed (rev B: 38); current | (same run) |
@@ -88,10 +97,11 @@ The review (row 11) added 39 tests, and one check to an existing test:
 - `firmware/zmk/tests/test_worxboard2_mirror.py`: the `worxboard2` copy keeps the RP2040 board's
   knob and LED chain settings.
 
+The owner confirmed the defaults D-5 to D-19 and accepted the departures in REVC-12, the left
+flash GND path among them, on 2026-12-04 (T-30).
+
 **Not verified yet for rev C.** The tasks are in [PLANS.md](../PLANS.md#phase-6-rev-c-rotary-encoders-at-thumb-key-t3-owner-request-december-2026):
 
-- The owner's answer to the defaults D-5 to D-19 and to the departures in REVC-12, the accepted
-  left flash GND path among them (T-30).
 - JLC's answers at file confirmation (REVC-11), and the stock of every BOM line on the order day,
   now with C470754 (3 839 on 2026-12-04).
 - The second source C370970: `cpl_check.py` placed its JLC footprint with the same correction row

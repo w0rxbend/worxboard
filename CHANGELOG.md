@@ -1,18 +1,23 @@
 # Changelog
 
 This project uses [Semantic Versioning](https://semver.org/). Hardware releases are tagged with the
-board revision, `v<version>-rev<X>` (rev B is the last released design; rev C is under
-"Unreleased" below), and publish gerbers, BOM/CPL, UF2 firmware and case files.
+board revision, `v<version>-rev<X>` (rev C, `v0.4.0-revC`, is the last released design), and
+publish gerbers, BOM/CPL, UF2 firmware and case files.
 
 ## [Unreleased]
+
+## [0.4.0-revC] - 2026-12-04
 
 Rev C, at the owner's request (December 2026): a rotary encoder with push switch at thumb key T3 of
 both halves, in place of the End and PgDn switches
 ([deviations REVC-1 to REVC-12](docs/deviations.md#revc-rev-c-a-rotary-encoder-with-push-switch-at-thumb-key-t3-layout-pcb-firmware-case-docs)).
-The part, the pins, the pose, the pull-ups and the knob functions are defaults that the owner has
-not confirmed yet ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19). Its gates passed locally on
-2026-12-04, and CI is green on its commit `3b7e127`
-([verification.md](docs/verification.md#rev-c-results)). It is not built.
+On 2026-12-04 the owner confirmed its defaults, the part, the pins, the pose, the pull-ups and the
+knob functions ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19), and accepted the places where
+the routed boards depart from the spec (REVC-12). Its gates passed locally on 2026-12-04, and CI is
+green on its commit `3b7e127` ([verification.md](docs/verification.md#rev-c-results)). It is not
+built: [docs/bringup.md](docs/bringup.md) is the procedure for the first boards, and the stock of
+the BOM lines must still be checked on the order day. To buy the assembled boards at PCBWay, take
+the release's `worxboard-v0.4.0-revC-pcbway-pcba.zip` ([ordering-pcbway.md](docs/ordering-pcbway.md)).
 
 ### Added
 
@@ -127,6 +132,9 @@ not confirmed yet ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19). Its gates
   stand-in knob there.
 - [docs/ordering-pcbway.md](docs/ordering-pcbway.md) starts from the release's PCBWay zip ("Get the
   files"), and the release notes send PCBWay buyers to it.
+- The README, STATUS, PLANS, the deviations, the ordering and build guides and `firmware.md` record
+  the owner's confirmation of the rev C defaults (T-30) and name `v0.4.0-revC` as the release to
+  order and flash rev C from.
 
 ### Fixed
 
@@ -143,17 +151,18 @@ not confirmed yet ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19). Its gates
 
 - No rev C board is built. The knob direction, one action per detent, the click and the right knob over the split link are checked in bring-up first
   ([bringup.md](docs/bringup.md), [firmware.md](docs/firmware.md#known-issues)).
-- JLCPCB must confirm at file confirmation how it solders the encoder (iron or wave), that it can
-  handle and pack a part 24.5 mm high, and that it does not wash the boards (REVC-11).
+- The fab, JLCPCB or PCBWay, must confirm at file confirmation how it solders the encoder (iron or
+  wave), that it can handle and pack a part 24.5 mm high, and that it does not wash the boards
+  (REVC-11).
 - The encoder contacts carry less than the Alps minimum currents (REVC-7).
 - The encoder has no 3D model: the PCB renders and the board STEP show bare pads at T3 (REVC-4).
 - The routed boards depart from the spec in three places, and one ground path is longer than in
-  rev B, for the owner's review (REVC-12): R17 / R18 are 6.6–6.8 mm from U1's pins, not beside
-  them; vias and phase tracks under the encoder body rely on the solder mask and tented vias; the
-  left `ENC_A` crosses `ROW4` on In2 for 3.2 mm (about 17 mV, estimated). The longer path is the
-  left board's flash GND path: C5 to U2 pin 4 is 24.4 mm of GND copper (rev B 15.1 mm, gate
-  30 mm). The review found it; it is accepted for rev C, and the owner may revise it. Its fix
-  re-routes both halves (PLANS.md PR-22).
+  rev B; the owner accepted all four on 2026-12-04 (REVC-12): R17 / R18 are 6.6–6.8 mm from U1's
+  pins, not beside them; vias and phase tracks under the encoder body rely on the solder mask and
+  tented vias; the left `ENC_A` crosses `ROW4` on In2 for 3.2 mm (about 17 mV, estimated). The
+  longer path is the left board's flash GND path: C5 to U2 pin 4 is 24.4 mm of GND copper (rev B
+  15.1 mm, gate 30 mm). The review found it. Its fix, for a later revision, re-routes both halves
+  (PLANS.md PR-22).
 
 ## [0.3.0-revB] - 2026-11-28
 

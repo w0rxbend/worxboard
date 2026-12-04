@@ -196,6 +196,7 @@ code, pre { font-family: var(--code); font-size: 0.86em; }
   .chapter .copy > p { font-size: 1.0625rem; }
   .chapter.intro { align-items: flex-start; padding-top: calc(var(--nav-h) + var(--space-4)); }
   .chapter.intro .copy { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .chapter .seg { display: grid; grid-template-columns: 1fr 1fr; border-radius: 16px; }   /* four in a row: wider than a small phone */
   .tags p { font-size: 0.6875rem; padding-left: 16px; }
   .tags span { display: none; }
   .tags p::before { width: 10px; }
@@ -444,7 +445,8 @@ code, pre { font-family: var(--code); font-size: 0.86em; }
 .copper:has([value="b"]:checked) .copper-note-b { display: block; }
 .copper-fine, .cut figcaption { color: var(--text-soft); font-size: 0.875rem; }
 
-.cut { display: grid; gap: var(--space-3); }
+/* minmax(0, 1fr): an auto column grows to the drawing's min-width and pushes a phone's page sideways */
+.cut { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .cut-scroll { overflow-x: auto; }
 .cut svg { display: block; width: 100%; max-width: 40rem; min-width: 460px; height: auto; }
 .cut text { font-family: var(--font); font-size: 13px; fill: var(--text-soft); }

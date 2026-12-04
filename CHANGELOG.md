@@ -127,6 +127,8 @@ not confirmed yet ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19). Its gates
   section widened its grid column to the drawing's 460 px minimum, so on every phone up to 412 px
   wide the whole page could pan; the drawing now scrolls in its own box. On a 320 px phone the four
   light effects of the scroll tour sit in a 2 × 2 grid instead of a row wider than the screen.
+- Microsite: a focused colour swatch shows a focus ring. The transparent outline that rings the
+  selected swatch had hidden it.
 
 ### Known issues
 

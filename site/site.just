@@ -26,3 +26,14 @@ site:
 # Build the site and serve it on http://localhost:8000
 site-serve: site
     cd {{site_out}} && python3 -m http.server 8000
+
+# Headless Chromium, GPU if there is one; name shots or assets to redo only those, then commit the result.
+# Re-render the product page's studio pictures into site/web/renders/ and assets/ from the built model
+site-renders *names: site
+    uv run --group renders playwright install chromium
+    uv run --group renders python site/studio/render.py {{site_out}} {{names}}
+
+# Needs the grok CLI, logged in, and is paid per image. Name prompts to make them again; then `just site-renders`.
+# Make the missing Grok Imagine backdrops and textures of site/studio/grok/
+site-imagine *names:
+    uv run python site/studio/imagine.py {{names}}

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "backdrop-graphite",
+    "aspect": "16:9",
+    "use": "Backdrop of the hero render (render.py, hero-wide)",
+    "prompt": "An empty photo studio with a seamless charcoal-grey paper backdrop that curves smoothly into the floor, seen from a slightly raised camera looking down at the floor. One large soft overhead light makes a gentle pool of light in the middle of the floor that falls off to deep black at the edges and corners. Faint haze in the air and fine film grain, no visible seam or horizon line. No objects, no people, no text. Photorealistic, shot on a medium-format camera."
+  },
+  {
+    "name": "backdrop-graphite-tall",
+    "aspect": "9:16",
+    "use": "Backdrop of the narrow-screen hero render (render.py, hero-tall)",
+    "prompt": "An empty photo studio with a seamless charcoal-grey paper backdrop that curves smoothly into the floor, seen from a raised camera looking down at the floor. One large soft overhead light makes a gentle pool of light in the lower middle of the frame that falls off to deep black at the top and the edges. Faint haze in the air and fine film grain, no visible seam or horizon line. No objects, no people, no text. Photorealistic, shot on a medium-format camera."
+  },
+  {
+    "name": "backdrop-stone",
+    "aspect": "16:9",
+    "use": "Backdrop of the six finish renders (render.py, finish-*)",
+    "prompt": "An empty photo studio with a seamless warm mid-grey backdrop curving into the floor, seen from a slightly raised camera. Large diffused light from above and to the left makes a soft, even gradient from a lighter grey in the middle to a darker grey at the edges. Calm and minimal, fine film grain, no seam, no horizon line. No objects, no people, no text. Photorealistic product-photography studio."
+  },
+  {
+    "name": "desk-walnut",
+    "aspect": "16:9",
+    "use": "Desk under the top-down render (render.py, desk-top)",
+    "prompt": "Top-down photograph of an empty dark walnut desk surface, the camera pointing straight down. Fine straight wood grain running left to right, an oiled satin finish, warm low daylight from the left that fades to shadow on the right. Nothing on the desk, no objects, no edges of the desk visible, no text. Photorealistic, evenly sharp."
+  },
+  {
+    "name": "texture-anodized",
+    "aspect": "1:1",
+    "use": "Tile background: the aluminium of the case (page, bento)",
+    "prompt": "Extreme macro photograph of bead-blasted black anodized aluminium: a fine, even matte grain with tiny glints, lit by a soft light grazing the surface from the top left, so the surface runs in a smooth gradient from charcoal grey to black. The surface fills the whole frame, with no edges, no objects and no text. Photorealistic, sharp focus."
+  },
+  {
+    "name": "texture-milled",
+    "aspect": "1:1",
+    "use": "Tile background: machining (page, bento)",
+    "prompt": "Macro photograph of a flat surface of freshly machined raw aluminium: overlapping concentric arcs of fine tool marks left by a face mill, with a bright satin metallic sheen from one soft studio light. The surface fills the frame, with no objects and no text. Photorealistic, shallow depth of field, cool neutral colours."
+  },
+  {
+    "name": "light-spill",
+    "aspect": "16:9",
+    "use": "Tile background: the lighting (page, bento)",
+    "prompt": "Abstract photograph of coloured light glowing through frosted translucent plastic in a dark room: soft gradients of magenta, amber, cyan and green that blend into each other, fading to black at the edges, with gentle out-of-focus highlights. Dark and moody, no recognisable objects, no text. Photorealistic."
+  },
+  {
+    "name": "swarf",
+    "aspect": "16:9",
+    "use": "Background of the open-source section (page)",
+    "prompt": "Close-up photograph of curled, shiny aluminium chips from a milling machine lying on a dark steel workshop surface, caught by a cool rim light from behind so their edges glint, most of the frame falling into deep shadow on the left. No machine, no tools, no hands, no text. Photorealistic, shallow depth of field, cinematic."
+  }
+]

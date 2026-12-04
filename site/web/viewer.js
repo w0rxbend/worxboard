@@ -1,4 +1,4 @@
-// worxboard viewer: one WebGL canvas with two drivers. In the story at the top of the page the scroll
+// worxboard viewer: one WebGL canvas with two drivers. In the story under the close-ups the scroll
 // position moves the camera and the model through one shot per chapter; in the "explore" section the
 // visitor drives it with orbit controls and the panel. The canvas moves between the two stages, so the
 // page keeps a single renderer and a single copy of the model (model.js). Loaded by page.js, which shows
@@ -10,8 +10,8 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { switchKeys } from "./data.js";
-import { EFFECTS, FINISHES, LAYERS, PAIR_DX, PAIR_GAP, buildModel, clip, explodeTravel, hasCase, hasRole, highlight } from "./model.js";
+import { FINISHES, cssColour, switchKeys } from "./data.js";
+import { EFFECTS, LAYERS, PAIR_DX, PAIR_GAP, buildModel, clip, explodeTravel, hasCase, hasRole, highlight } from "./model.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("canvas");
@@ -324,7 +324,7 @@ function swatches(container, onPick) {
   for (const [id, f] of Object.entries(FINISHES)) {
     const b = document.createElement("button");
     b.type = "button";
-    b.style.setProperty("--swatch", `#${f.alu.toString(16).padStart(6, "0")}`);
+    b.style.setProperty("--swatch", cssColour(f.alu));
     b.title = f.name;
     b.setAttribute("aria-label", `${f.name} finish`);
     b.dataset.finish = id;
@@ -346,6 +346,8 @@ const setFinish = (id) => { state.finish = id; model.setFinish(id); syncUI(); if
 const setEffect = (effect) => { state.effect = effect; syncUI(); };
 for (const el of document.querySelectorAll("[data-swatches]")) swatches(el, setFinish);
 for (const el of document.querySelectorAll("[data-effects]")) effectButtons(el, setEffect);
+// the page's own finish picker (page.js) colours the model too
+document.addEventListener("finishpick", (e) => setFinish(e.detail));
 
 const press = (el, on) => { el.classList.toggle("on", on); el.setAttribute("aria-pressed", String(on)); };
 function syncUI() {
@@ -409,11 +411,12 @@ $("snap").addEventListener("click", () => {
 let mode = "idle";
 const storyTrack = $("story");
 
+const onScreen = (el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; };
+
 function wantedMode() {
   if (document.fullscreenElement === stages.explore) return "explore";
-  if (storyTrack.getBoundingClientRect().bottom > 0) return "story";
-  const r = stages.explore.getBoundingClientRect();
-  return r.top < innerHeight && r.bottom > 0 ? "explore" : "idle";
+  if (onScreen(storyTrack)) return "story";
+  return onScreen(stages.explore) ? "explore" : "idle";
 }
 
 function enter(next) {

@@ -164,7 +164,7 @@ GALLERY = {  # image stem -> (caption, group), in gallery order; unknown images 
     "cpl-sot-23-5-l3-0-w1-7-p0-95-ls2-8-bl": ("Placement proof, SOT-23-5 on JLC's L3.0-W1.7 footprint", "proof"),
 }
 WIDE = ("pair_top_iso", "section")   # layout.svg is shown full width in its own section
-GALLERY_SKIP = ("site-viewer",)   # screenshots of this page: copied (for the link preview), not listed
+GALLERY_SKIP = ("site-viewer",)   # screenshots of the viewer for the README: copied, not listed
 IMAGE_EXT = (".png", ".svg", ".jpg")
 
 

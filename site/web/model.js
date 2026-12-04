@@ -6,17 +6,8 @@
 import * as THREE from "three";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
-import { manifest, lay, switchKeys } from "./data.js";
+import { FINISHES, manifest, lay, switchKeys } from "./data.js";
 
-// Anodize colour of the case, with a keycap set that suits it. Render colours, not a fab catalogue.
-export const FINISHES = {
-  black: { name: "Black", alu: 0x1a1b1e, cap: 0x2b2d32, mod: 0x1d1e22 },
-  silver: { name: "Silver", alu: 0xc9cdd3, cap: 0xf1f0ec, mod: 0xb4b9c1 },
-  grey: { name: "Space grey", alu: 0x5c6168, cap: 0xe9e7e1, mod: 0x3b3e44 },
-  blue: { name: "Blue", alu: 0x24508f, cap: 0xf1f0ec, mod: 0x1c2f52 },
-  red: { name: "Red", alu: 0x9c2530, cap: 0xf1f0ec, mod: 0x2b2d32 },
-  orange: { name: "Orange", alu: 0xd0601f, cap: 0x2b2d32, mod: 0xf1f0ec },
-};
 // The four ZMK underglow effects the firmware steps through, in its order.
 export const EFFECTS = ["solid", "breathe", "spectrum", "swirl"];
 export const SIDES = ["left", "right"];

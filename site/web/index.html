@@ -4,13 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>worxboard: a split keyboard milled from aluminium</title>
-<meta name="description" content="worxboard is an open-source split keyboard with the ErgoDox layout: a CNC aluminium case, a light under every keycap, a display on each half and hot-swap switches. Turn it, light it and take it apart in 3D.">
+<meta name="description" content="worxboard is an open-source split keyboard with the ErgoDox layout: a CNC aluminium case, a light under every keycap, a display and a rotary encoder on each half, and hot-swap switches. Turn it, light it and take it apart in 3D.">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <meta property="og:title" content="worxboard">
 <meta property="og:description" content="An open-source split keyboard in CNC aluminium, with a light under every keycap and a display on each half. Turn it, light it and take it apart in your browser.">
 <meta property="og:url" content="https://w0rxbend.github.io/worxboard/">
-<meta property="og:image" content="https://w0rxbend.github.io/worxboard/images/site-viewer.png">
+<meta property="og:image" content="https://w0rxbend.github.io/worxboard/renders/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Both halves of worxboard on a dark studio floor, lit from under the keycaps">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7'/><g fill='%23fff'><rect x='5' y='9' width='9' height='14' rx='2.5'/><rect x='18' y='9' width='9' height='14' rx='2.5'/></g></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,10 +49,89 @@
 
 <main>
 
+<!-- Every keyboard in these pictures is rendered from the design files (site/studio/render.py). Grok Imagine
+     made only the rooms, the desk and the pictures of materials and light (site/studio/grok/prompts.json). -->
+<div id="overview">
+
+<section class="hero" id="top">
+  <h1>worxboard</h1>
+  <p class="tagline">Split in two. Milled from aluminium. Lit under every keycap.</p>
+  <div class="cta">
+    <a class="btn primary" href="#build">Build one</a>
+    <a class="btn" href="#explore">Explore it in 3D</a>
+  </div>
+  <picture class="hero-shot">
+    <source media="(max-width: 760px), (orientation: portrait)" type="image/avif" srcset="renders/hero-tall-800.avif 800w, renders/hero-tall-1290.avif 1290w" sizes="100vw" width="800" height="1000">
+    <source media="(max-width: 760px), (orientation: portrait)" type="image/webp" srcset="renders/hero-tall-800.webp" width="800" height="1000">
+    <source type="image/avif" srcset="renders/hero-wide-1280.avif 1280w, renders/hero-wide-2560.avif 2560w" sizes="100vw">
+    <img src="renders/hero-wide-1280.webp" width="1280" height="720" fetchpriority="high"
+      alt="Both halves of worxboard on a dark studio floor, lit from under the keycaps in a sweep of colour">
+  </picture>
+  <p class="hero-open"><b>Free and open source.</b> Nothing to buy from us: every file is yours.</p>
+  <p class="hero-note">Revision C. Every check on the design files passes, locally and in CI. No board is ordered or built yet,
+    so there are no photos: every keyboard on this page is rendered from those files.</p>
+</section>
+
+<section class="highlights" id="highlights">
+  <div class="section-head">
+    <h2>Up close.</h2>
+    <div class="reel-nav">
+      <button type="button" id="reelPrev" aria-label="Previous picture" disabled>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+      <button type="button" id="reelNext" aria-label="Next picture">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="reel" id="reel" tabindex="0" role="group" aria-label="Five close-up renders">
+    <figure class="card">
+      <picture>
+        <source type="image/avif" srcset="renders/hl-aluminium-960.avif 960w, renders/hl-aluminium-1920.avif 1920w" sizes="(max-width: 760px) 86vw, 78vw">
+        <img src="renders/hl-aluminium-960.webp" width="960" height="600" loading="lazy"
+          alt="The corner of a silver half, low and close: the machined edge of the top shell over the tray">
+      </picture>
+      <figcaption><b>Cut from solid 6061.</b> A machined top shell and tray, bead-blasted and anodized.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source type="image/avif" srcset="renders/hl-light-960.avif 960w, renders/hl-light-1920.avif 1920w" sizes="(max-width: 760px) 86vw, 78vw">
+        <img src="renders/hl-light-960.webp" width="960" height="600" loading="lazy"
+          alt="The right half in a dark room, its keys lit from below in green and cyan">
+      </picture>
+      <figcaption><b>Lit from below.</b> An RGB LED under every switch shines up through it.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source type="image/avif" srcset="renders/hl-display-960.avif 960w, renders/hl-display-1920.avif 1920w" sizes="(max-width: 760px) 86vw, 78vw">
+        <img src="renders/hl-display-960.webp" width="960" height="600" loading="lazy"
+          alt="The display of the right half, showing Caps, Num and Scroll Lock, set in the key well beside the Fn key">
+      </picture>
+      <figcaption><b>A screen in the key well.</b> A memory LCD that reads in daylight and draws almost nothing.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source type="image/avif" srcset="renders/hl-knob-960.avif 960w, renders/hl-knob-1920.avif 1920w" sizes="(max-width: 760px) 86vw, 78vw">
+        <img src="renders/hl-knob-960.webp" width="960" height="600" loading="lazy"
+          alt="The knob of the rotary encoder among the thumb keys of the right half, lit amber from below">
+      </picture>
+      <figcaption><b>A knob under each thumb.</b> The left one sets the volume, the right one pages through text. Press either as a key.</figcaption>
+    </figure>
+    <figure class="card">
+      <picture>
+        <source type="image/avif" srcset="renders/hl-tent-960.avif 960w, renders/hl-tent-1920.avif 1920w" sizes="(max-width: 760px) 86vw, 78vw">
+        <img src="renders/hl-tent-960.webp" width="960" height="600" loading="lazy"
+          alt="A space grey half standing on its three swung-out tent legs">
+      </picture>
+      <figcaption><b>Tent it your way.</b> Three swing legs per half, each locked with a thumbscrew.</figcaption>
+    </figure>
+  </div>
+</section>
+
 <div class="story" id="story">
   <div class="stage" id="stage">
     <canvas id="canvas" aria-label="3D model of worxboard"></canvas>
-    <img class="poster" src="images/site-viewer.png" alt="Both halves of worxboard, rendered from the design files">
+    <img class="poster" src="renders/hero-wide-1280.webp" width="1280" height="720" loading="lazy" alt="Both halves of worxboard, rendered from the design files">
     <div class="tags" id="tags" aria-hidden="true">
       <p data-layer="caps" data-z="24"><b>Keycaps</b><span>a standard ErgoDox set</span></p>
       <p data-layer="switches" data-z="17"><b>Switches</b><span>36 MX, hot-swap</span></p>
@@ -62,28 +144,20 @@
   </div>
 
   <div class="chapters">
-    <section class="chapter hero" id="top" data-shot="top">
-      <h1>worxboard</h1>
-      <p class="tagline">Split in two. Milled from aluminium. Lit under every keycap.</p>
-      <div class="cta">
-        <a class="btn primary" href="#build">Build one</a>
-        <a class="btn" href="#explore">Explore it in 3D</a>
+    <section class="chapter intro" data-shot="top">
+      <div class="copy">
+        <h2>Rendered from the real files.</h2>
+        <p>Scroll, and the keyboard turns, lights up and comes apart. Your browser builds it from the same files that make
+          the boards and the case.</p>
       </div>
-      <p class="hero-open"><b>Free and open source.</b> Nothing to buy from us: every file is yours.</p>
-      <p class="hero-note">Revision C. Every check on the design files passes, locally and in CI. No board
-        is ordered or built yet, so there are no photos: what you see is rendered from those files.</p>
     </section>
 
     <section class="chapter" id="aluminium" data-shot="aluminium">
       <div class="copy">
         <h2>Cut from solid 6061.</h2>
         <p>Each half is two machined parts: a top shell with the switch plate milled into it, and a tray underneath.
-          Bead-blasted, anodized, <span id="massStat">348</span>&nbsp;g of aluminium per half. It stays where you put it.</p>
-        <div class="pick">
-          <p class="pick-label">Finish: <span data-finish-name>Black</span></p>
-          <div class="swatches" data-swatches role="group" aria-label="Case finish"></div>
-        </div>
-        <p class="fine">Six colours to try here. The real one is any anodize your machine shop offers.</p>
+          Bead-blasted and anodized. It stays where you put it.</p>
+        <p class="fine">Six colours to try further down. The real one is any anodize your machine shop offers.</p>
       </div>
     </section>
 
@@ -129,18 +203,101 @@
   </div>
 </div>
 
-<section class="glance" aria-label="Key numbers">
-  <h2>The whole keyboard, in four numbers.</h2>
-  <dl class="figures">
-    <div><dt id="keyStat">72</dt><dd>keys in the exact ErgoDox positions, with its 25° thumb clusters, and a rotary encoder on each half</dd></div>
-    <div><dt>201</dt><dd>parts on each board, every one placed by the factory</dd></div>
-    <div><dt>5</dt><dd>solder joints per half: the header of the display, nothing else</dd></div>
-    <div><dt>2</dt><dd>USB-C ports. One cable runs both halves; the second is there for flashing</dd></div>
-  </dl>
+<section class="finish" id="finish">
+  <h2>Six finishes to try.</h2>
+  <p>The case can take any anodize your machine shop offers. These six show how a colour and a keycap set work together.</p>
+  <div class="finish-stage">
+    <picture class="on" data-finish-shot="black">
+      <source type="image/avif" srcset="renders/finish-black-1000.avif 1000w, renders/finish-black-2000.avif 2000w" sizes="(max-width: 1100px) 92vw, 1040px">
+      <img src="renders/finish-black-1000.webp" width="1000" height="625" loading="lazy" alt="The right half in black anodize with dark keycaps">
+    </picture>
+    <picture data-finish-shot="silver" aria-hidden="true">
+      <source type="image/avif" srcset="renders/finish-silver-1000.avif 1000w, renders/finish-silver-2000.avif 2000w" sizes="(max-width: 1100px) 92vw, 1040px">
+      <img src="renders/finish-silver-1000.webp" width="1000" height="625" loading="lazy" alt="The right half in silver anodize with white keycaps">
+    </picture>
+    <picture data-finish-shot="grey" aria-hidden="true">
+      <source type="image/avif" srcset="renders/finish-grey-1000.avif 1000w, renders/finish-grey-2000.avif 2000w" sizes="(max-width: 1100px) 92vw, 1040px">
+      <img src="renders/finish-grey-1000.webp" width="1000" height="625" loading="lazy" alt="The right half in space grey anodize with off-white keycaps">
+    </picture>
+    <picture data-finish-shot="blue" aria-hidden="true">
+      <source type="image/avif" srcset="renders/finish-blue-1000.avif 1000w, renders/finish-blue-2000.avif 2000w" sizes="(max-width: 1100px) 92vw, 1040px">
+      <img src="renders/finish-blue-1000.webp" width="1000" height="625" loading="lazy" alt="The right half in blue anodize with white keycaps and dark blue modifiers">
+    </picture>
+    <picture data-finish-shot="red" aria-hidden="true">
+      <source type="image/avif" srcset="renders/finish-red-1000.avif 1000w, renders/finish-red-2000.avif 2000w" sizes="(max-width: 1100px) 92vw, 1040px">
+      <img src="renders/finish-red-1000.webp" width="1000" height="625" loading="lazy" alt="The right half in red anodize with white keycaps and dark modifiers">
+    </picture>
+    <picture data-finish-shot="orange" aria-hidden="true">
+      <source type="image/avif" srcset="renders/finish-orange-1000.avif 1000w, renders/finish-orange-2000.avif 2000w" sizes="(max-width: 1100px) 92vw, 1040px">
+      <img src="renders/finish-orange-1000.webp" width="1000" height="625" loading="lazy" alt="The right half in orange anodize with dark keycaps and white modifiers">
+    </picture>
+  </div>
+  <div class="finish-bar">
+    <div class="swatches finish-pick" id="finishPick" role="group" aria-label="Case finish"></div>
+    <p class="finish-name" id="finishName" aria-live="polite">Black</p>
+  </div>
 </section>
 
-<section class="open" id="open">
-  <div class="open-copy">
+<section class="numbers" id="numbers">
+  <h2>What it is made of.</h2>
+  <div class="bento">
+    <div class="tile t-alu">
+      <picture>
+        <source type="image/avif" srcset="assets/texture-anodized-640.avif 640w, assets/texture-anodized-1024.avif 1024w" sizes="(max-width: 860px) 92vw, 62vw">
+        <img src="assets/texture-anodized-640.webp" width="640" height="640" loading="lazy" alt="">
+      </picture>
+      <p class="fig"><span id="massStat">348</span><small> g</small></p>
+      <p>of 6061 aluminium in each half: a machined top shell and a tray, bead-blasted and anodized.</p>
+    </div>
+    <div class="tile t-light">
+      <picture>
+        <source type="image/avif" srcset="assets/light-spill-800.avif 800w, assets/light-spill-1280.avif 1280w" sizes="(max-width: 860px) 92vw, 31vw">
+        <img src="assets/light-spill-800.webp" width="800" height="450" loading="lazy" alt="">
+      </picture>
+      <h3>Lit from below.</h3>
+      <p>72 RGB LEDs, one under each switch, shine up through it. Four effects run across both halves in step.</p>
+    </div>
+    <div class="tile t-keys">
+      <p class="fig" id="keyStat">72</p>
+      <p>keys in the exact ErgoDox positions, with its 25° thumb clusters.</p>
+    </div>
+    <div class="tile t-parts">
+      <p class="fig">201</p>
+      <p>parts on each board, every one placed by the factory.</p>
+    </div>
+    <div class="tile t-milled">
+      <picture>
+        <source type="image/avif" srcset="assets/texture-milled-640.avif 640w, assets/texture-milled-1024.avif 1024w" sizes="(max-width: 860px) 92vw, 62vw">
+        <img src="assets/texture-milled-640.webp" width="640" height="640" loading="lazy" alt="">
+      </picture>
+      <h3>The plate is milled in.</h3>
+      <p>The switch plate is cut into the top shell itself, so every switch clips into solid aluminium.</p>
+    </div>
+    <div class="tile t-solder">
+      <p class="fig">5</p>
+      <p>solder joints per half: the header of the display, nothing else.</p>
+    </div>
+  </div>
+</section>
+
+<section class="desk" id="desk">
+  <div class="desk-copy">
+    <h2>One half for each hand.</h2>
+    <p>Set the halves as far apart as your shoulders. One TRRS cable joins them, and the computer plugs into the left.</p>
+  </div>
+  <picture>
+    <source type="image/avif" srcset="renders/desk-top-1280.avif 1280w, renders/desk-top-2560.avif 2560w" sizes="100vw">
+    <img src="renders/desk-top-1280.webp" width="1280" height="720" loading="lazy"
+      alt="Both halves from above on a walnut desk, a shoulder width apart, their keys lit in a sweep of colour">
+  </picture>
+</section>
+
+<section class="oss" id="open">
+  <picture class="oss-shot">
+    <source type="image/avif" srcset="assets/swarf-800.avif 800w, assets/swarf-1280.avif 1280w" sizes="100vw">
+    <img src="assets/swarf-800.webp" width="800" height="450" loading="lazy" alt="">
+  </picture>
+  <div class="oss-copy">
     <h2>Free and open source. All of it.</h2>
     <p>worxboard is not a product you buy. It is a design you own. The schematic, the board layout, the case, the firmware
       and this page sit in one public repository, with the scripts that generate them.</p>
@@ -157,6 +314,8 @@
     <div><dt>Firmware</dt><dd><b>ZMK</b>The open-source keyboard firmware, with its own MIT licence.</dd></div>
   </dl>
 </section>
+
+</div>
 
 <section class="explore" id="explore">
   <div class="explore-head">
@@ -470,6 +629,8 @@
   <p>Free and open source. Code under GPL-3.0-or-later, hardware under CERN-OHL-S-2.0. Key and hole coordinates come from the original ErgoDox PCB by
     Fredrik Atmer and contributors. "ErgoDox EZ" is a product of ZSA Technology Labs and "nice!view" of Nice Keyboards; this
     project is not affiliated with or endorsed by either.</p>
+  <p>Every keyboard on this page is rendered from its design files. The studio backdrops, the desk and the pictures of
+    materials and light behind and beside those renders were generated with Grok Imagine by xAI.</p>
   <p><a href="https://github.com/w0rxbend/worxboard">github.com/w0rxbend/worxboard</a>, build <span id="version"></span></p>
 </footer>
 

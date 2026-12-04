@@ -18,6 +18,10 @@ under their own licences. Nothing here is copied wholesale unless it says so.
 | [build123d](https://github.com/gumyr/build123d) | Apache-2.0 | CAD kernel for the case | `case/` |
 | [Shapely](https://github.com/shapely/shapely) | BSD-3-Clause | 2D geometry in `layout/` and `case/` | `layout/`, `case/` |
 | [ezdxf](https://github.com/mozman/ezdxf) | MIT | DXF export of plates and fit-check drawings | `case/` |
+| [three.js](https://github.com/mrdoob/three.js) r170 | MIT | The microsite's 3D viewer and the studio renders, loaded from the jsDelivr CDN at run time | `site/web/`, `site/studio/` |
+| Images generated with xAI's Grok Imagine | Made for this project under xAI's terms of service | Studio backdrops, a walnut desk, two aluminium textures, coloured light through frosted plastic and machined chips, from the prompts in `site/studio/grok/prompts.json`. None shows the keyboard: every keyboard on the site is rendered from the design files | `site/studio/grok/`, `site/web/assets/`, and behind the pictures in `site/web/renders/` |
+| [Playwright for Python](https://github.com/microsoft/playwright-python) | Apache-2.0 | Drives headless Chromium for the studio renders, run as a tool | `site/studio/render.py` |
+| [NumPy](https://github.com/numpy/numpy), [Pillow](https://github.com/python-pillow/Pillow) | BSD-3-Clause, MIT-CMU | Composites the render passes and writes the AVIF, WebP and JPEG files | `site/studio/render.py` |
 
 Trademarks (ErgoDox EZ, nice!view, Cherry MX, Kailh, Alps Alpine) belong to their owners. worxboard is not
 affiliated with any of them.

@@ -19,6 +19,11 @@ dev = ["pytest>=8"]
 site = [
     "markdown-it-py==4.3.0",
 ]
+renders = [
+    "numpy==2.5.4",
+    "pillow==13.0.0",
+    "playwright==1.65.3",
+]
 
 [tool.uv]
 package = false

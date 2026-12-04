@@ -62,9 +62,26 @@ not confirmed yet ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19). Its gates
 - Docs: the rev C section of `docs/deviations.md`; the knob steps of `docs/bringup.md`; the knob
   limits in `docs/shopping-list.md`; the rev C decisions, tasks and findings PR-20 to PR-22 in
   `PLANS.md`.
+- **Microsite redesign** (owner's request, 2026-12-04): a studio render as the hero, a row of five
+  close-ups, a finish picker with a render of each of the six finishes, tiles of figures and
+  materials, the pair on a desk, and the open-source section over machined chips. Every keyboard in
+  these pictures is rendered from the design files: `site/studio/render.py` (`just site-renders`)
+  drives the page's own three.js model in headless Chromium with soft boxes, soft shadows and depth
+  of field, and composites it over a backdrop. Only the backdrops, the desk, two aluminium textures, a
+  study of coloured light and the chips were generated with xAI's Grok Imagine (`just site-imagine`, prompts in `site/studio/grok/prompts.json`).
+  The pictures are AVIF with a WebP fallback, 2.3 MB in all, and `renders/og.jpg` is the new link
+  preview. `tests/integration/test_site_pictures.py` checks that every picture the page names is
+  committed and every committed one is used. New dependency group `renders` (NumPy, Pillow,
+  Playwright), for the renders only.
 
 ### Changed
 
+- Microsite: the hero leaves the scroll tour, which now opens under the close-ups and renders only
+  while it is on screen. The page moves to black film and silver paper with grey secondary text; the
+  footer moves onto paper and says which images were generated. The case finishes move from
+  `model.js` to `data.js`, so the finish picker and the 3D model share one list, and a pick in the
+  picker also colours the model. The open-source section has its own class: its `.open` rule also
+  matched the status list `ul.open`.
 - **Thumb key T3 has no hot-swap socket and no LED** (REVC-1). A half carries 36 sockets
   (`SK135` is gone), 37 diodes and 36 LEDs with their capacitors; the fitted parts stay 201 per
   half. The LED chain is LED101–LED136: T2 / T0 / T1 are now LED134 / LED135 / LED136, and the

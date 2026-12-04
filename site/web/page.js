@@ -1,6 +1,7 @@
-// worxboard page content: version, stats, downloads, gallery, docs and navigation, from manifest.json and
-// layout.json. Kept apart from viewer.js (three.js, WebGL) so the page still fills in without them.
-import { manifest, lay, switchKeys } from "./data.js";
+// worxboard page content: version, stats, close-ups, finishes, downloads, gallery, docs and navigation, from
+// manifest.json and layout.json. Kept apart from viewer.js (three.js, WebGL) so the page still fills in
+// without them.
+import { FINISHES, cssColour, manifest, lay, switchKeys } from "./data.js";
 
 // The 3D view is an enhancement: when it cannot start (no WebGL, CDN unreachable) the stylesheet shows
 // the still image and the page stays complete.
@@ -13,6 +14,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const blob = (p) => `${manifest.repo}/blob/main/${p}`;
 const SIDES = ["left", "right"];
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 // ---------- version and stats ----------
 $("version").textContent = manifest.version;
@@ -22,6 +24,49 @@ $("sizeStat").textContent = `${ext(0).toFixed(1)} × ${ext(1).toFixed(1)}`;
 $("keyStat").textContent = SIDES.reduce((a, s) => a + switchKeys(s).length, 0);
 const alu = ["right_top", "right_bottom"].map((n) => manifest.parts[n]?.mass_g);
 if (alu.every((g) => typeof g === "number")) $("massStat").textContent = Math.round(alu[0] + alu[1]);
+
+// ---------- close-ups: the buttons step the reel by one card ----------
+const reel = $("reel");
+const reelStep = () => reel.firstElementChild.offsetWidth + parseFloat(getComputedStyle(reel).columnGap);
+const scrollReel = (cards) => reel.scrollBy({ left: cards * reelStep(), behavior: reducedMotion.matches ? "auto" : "smooth" });
+function markReelEnds() {
+  $("reelPrev").disabled = reel.scrollLeft < 8;
+  $("reelNext").disabled = reel.scrollLeft > reel.scrollWidth - reel.clientWidth - 8;
+}
+$("reelPrev").addEventListener("click", () => scrollReel(-1));
+$("reelNext").addEventListener("click", () => scrollReel(1));
+reel.addEventListener("scroll", markReelEnds, { passive: true });
+addEventListener("resize", markReelEnds);
+markReelEnds();
+
+// ---------- finishes: one studio render per finish; viewer.js hears the pick and colours the model ----------
+const finishShots = new Map([...document.querySelectorAll("[data-finish-shot]")].map((p) => [p.dataset.finishShot, p]));
+function showFinish(id) {
+  for (const [finish, picture] of finishShots) {
+    picture.classList.toggle("on", finish === id);
+    if (finish === id) picture.removeAttribute("aria-hidden");
+    else picture.setAttribute("aria-hidden", "true");
+  }
+  for (const b of $("finishPick").children) {
+    b.classList.toggle("on", b.dataset.pick === id);
+    b.setAttribute("aria-pressed", String(b.dataset.pick === id));
+  }
+  $("finishName").textContent = FINISHES[id].name;
+}
+for (const id of finishShots.keys()) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.pick = id;
+  b.style.setProperty("--swatch", cssColour(FINISHES[id].alu));
+  b.title = FINISHES[id].name;
+  b.setAttribute("aria-label", `${FINISHES[id].name} finish`);
+  b.addEventListener("click", () => {
+    showFinish(id);
+    document.dispatchEvent(new CustomEvent("finishpick", { detail: id }));
+  });
+  $("finishPick").append(b);
+}
+showFinish(document.querySelector("[data-finish-shot].on").dataset.finishShot);
 
 // ---------- downloads under the viewer ----------
 const downloads = Object.entries(manifest.parts).map(([n, p]) =>
@@ -133,8 +178,8 @@ $("copyCode").addEventListener("click", async (e) => {
 });
 
 // ---------- highlight the section in view ----------
-// "Overview" stays lit through the whole scroll story, not only its first chapter
-const sectionOf = (a) => { const id = a.getAttribute("href").slice(1); return document.getElementById(id === "top" ? "story" : id); };
+// "Overview" stays lit from the hero down to the open-source section, not only on the hero
+const sectionOf = (a) => { const id = a.getAttribute("href").slice(1); return document.getElementById(id === "top" ? "overview" : id); };
 const links = new Map([...$("navlinks").querySelectorAll('a[href^="#"]')].map((a) => [sectionOf(a), a]));
 const spy = new IntersectionObserver((entries) => {
   for (const e of entries) {

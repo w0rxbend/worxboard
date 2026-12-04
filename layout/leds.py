@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Per-key RGB (rev B): one reverse-mount SK6812MINI-E under every switch, right frame.
+"""Per-key RGB (rev B): one reverse-mount SK6812MINI-E under every MX switch, right frame.
 
 The switches face south: the MX LED window is 5.08 mm below the switch centre (+y in the key's own
 frame, opposite the two switch pins). The LED sits there on B.Cu with its body through a PCB cutout,
 its decoupling cap beside it, and the key's matrix diode moves below it.
 
 CHAIN is the data order (LED101 = CHAIN[0]), the same key ids on both halves: a serpentine through
-the rows so every hop is to a neighbour, then the thumbs from the one next to C4R4.
+the rows so every hop is to a neighbour, then the thumbs from the one next to C4R4. Rev C: the encoder
+key (Key.encoder, T3) has no LED, so the chain hops T4 -> T2. It keeps its matrix diode, on the key
+centre: the encoder's lugs are soldered on the diode's side of the board, and at the diode point of an
+MX key the diode pads would be 1.3 mm from a lug pad.
 """
 from __future__ import annotations
 
@@ -16,6 +19,7 @@ from .keys import local_axes
 
 LED_OFFSET = (0.0, 5.08)         # LED centre in the key frame: the MX LED window
 DIODE_OFFSET = (0.0, 8.5)        # matrix diode centre in the key frame, below the LED
+ENCODER_DIODE_OFFSET = (0.0, 0.0)    # ... of an encoder key: under the shaft, 4.0 mm from both lug pads
 LED_REF0 = 101                   # LED<n> / its cap C<n>, n = LED_REF0 + chain index
 
 CHAIN = (
@@ -25,7 +29,7 @@ CHAIN = (
     "C6R2",                                                      # inner 1.5u (rows 2-3)
     "C5R3", "C4R3", "C3R3", "C2R3", "C1R3", "C0R3",              # row 3, outward
     "C0R4", "C1R4", "C2R4", "C3R4", "C4R4",                      # row 4, inward
-    "T5", "T4", "T3", "T2", "T0", "T1",                          # thumbs
+    "T5", "T4", "T2", "T0", "T1",                                # thumbs, past the encoder at T3
 )
 
 
@@ -38,7 +42,8 @@ def key_point(k, off: tuple[float, float]) -> tuple[float, float]:
 def leds(keys) -> list[dict]:
     """The chain in order: ref, key id, centre, and the unit vector to the next LED (None at the end)."""
     by_id = {k.id: k for k in keys}
-    assert sorted(CHAIN) == sorted(by_id), "CHAIN must name every key once"
+    lit = sorted(k.id for k in keys if not k.encoder)
+    assert sorted(CHAIN) == lit, "CHAIN must name every non-encoder key exactly once"
     pts = [key_point(by_id[i], LED_OFFSET) for i in CHAIN]
     out = []
     for n, (kid, p) in enumerate(zip(CHAIN, pts)):
@@ -53,4 +58,4 @@ def leds(keys) -> list[dict]:
 
 
 def diode(k) -> tuple[float, float]:
-    return key_point(k, DIODE_OFFSET)
+    return key_point(k, ENCODER_DIODE_OFFSET if k.encoder else DIODE_OFFSET)

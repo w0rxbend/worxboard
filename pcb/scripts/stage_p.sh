@@ -23,7 +23,7 @@ mkdir -p "$WORK/panel"
 
 # P1. Panel: the board in a tight frame (6 mm rails, 2 mm milled slot), mouse-bite tabs away from parts
 # and the J1/J2 mouths (panel_tabs.py), 3 fiducials per side, 4 NPTH tooling holes (panel.json)
-python3 -m kikit.ui panelize -p pcb/scripts/panel.json --text "text: worxboard $SIDE rev B, JLC SMT panel" \
+python3 -m kikit.ui panelize -p pcb/scripts/panel.json --text "text: worxboard $SIDE rev C, JLC SMT panel" \
     "$PCB" "$PANEL"
 
 # P2. DRC of the panel: no error, nothing unconnected (the board's own DRC gate is stage C / pcb-drc).

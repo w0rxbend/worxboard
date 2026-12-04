@@ -30,6 +30,7 @@ class Key:
     col: int             # COLn net == physical column (C0 outer, C6 inner)
     legend_left: str
     legend_right: str
+    encoder: bool = False   # rev C: a rotary encoder stands here; its push switch is this matrix key
 
     def rc(self, side: str) -> tuple[int, int]:
         """Global ZMK (row, col) in the 6 x 14 transform."""

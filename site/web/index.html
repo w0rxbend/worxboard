@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>worxboard: a split keyboard milled from aluminium</title>
-<meta name="description" content="worxboard is an open-source split keyboard with the ErgoDox layout: a CNC aluminium case, a light under every key, a display on each half and hot-swap switches. Turn it, light it and take it apart in 3D.">
+<meta name="description" content="worxboard is an open-source split keyboard with the ErgoDox layout: a CNC aluminium case, a light under every keycap, a display on each half and hot-swap switches. Turn it, light it and take it apart in 3D.">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <meta property="og:title" content="worxboard">
-<meta property="og:description" content="An open-source split keyboard in CNC aluminium, with a light under every key and a display on each half. Turn it, light it and take it apart in your browser.">
+<meta property="og:description" content="An open-source split keyboard in CNC aluminium, with a light under every keycap and a display on each half. Turn it, light it and take it apart in your browser.">
 <meta property="og:url" content="https://w0rxbend.github.io/worxboard/">
 <meta property="og:image" content="https://w0rxbend.github.io/worxboard/images/site-viewer.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -52,7 +52,7 @@
     <img class="poster" src="images/site-viewer.png" alt="Both halves of worxboard, rendered from the design files">
     <div class="tags" id="tags" aria-hidden="true">
       <p data-layer="caps" data-z="24"><b>Keycaps</b><span>a standard ErgoDox set</span></p>
-      <p data-layer="switches" data-z="17"><b>Switches</b><span>37 MX, hot-swap</span></p>
+      <p data-layer="switches" data-z="17"><b>Switches</b><span>36 MX, hot-swap</span></p>
       <p data-layer="top" data-z="14"><b>Top shell</b><span>6061, plate milled in</span></p>
       <p data-layer="spacer" data-z="10.6"><b>Spacer</b><span>3 mm, printed</span></p>
       <p data-layer="pcb" data-z="7.8"><b>PCB</b><span>201 parts, factory-fitted</span></p>
@@ -64,21 +64,21 @@
   <div class="chapters">
     <section class="chapter hero" id="top" data-shot="top">
       <h1>worxboard</h1>
-      <p class="tagline">Split in two. Milled from aluminium. Lit under every key.</p>
+      <p class="tagline">Split in two. Milled from aluminium. Lit under every keycap.</p>
       <div class="cta">
         <a class="btn primary" href="#build">Build one</a>
         <a class="btn" href="#explore">Explore it in 3D</a>
       </div>
       <p class="hero-open"><b>Free and open source.</b> Nothing to buy from us: every file is yours.</p>
-      <p class="hero-note">Revision B. Every check on the design files passes. The first boards are not built yet, so there are
-        no photos: what you see is rendered from those files.</p>
+      <p class="hero-note">Revision C. Every check on the design files passes in a local run; CI has not run on it yet. No board
+        is ordered or built yet, so there are no photos: what you see is rendered from those files.</p>
     </section>
 
     <section class="chapter" id="aluminium" data-shot="aluminium">
       <div class="copy">
         <h2>Cut from solid 6061.</h2>
         <p>Each half is two machined parts: a top shell with the switch plate milled into it, and a tray underneath.
-          Bead-blasted, anodized, <span id="massStat">349</span>&nbsp;g of aluminium per half. It stays where you put it.</p>
+          Bead-blasted, anodized, <span id="massStat">348</span>&nbsp;g of aluminium per half. It stays where you put it.</p>
         <div class="pick">
           <p class="pick-label">Finish: <span data-finish-name>Black</span></p>
           <div class="swatches" data-swatches role="group" aria-label="Case finish"></div>
@@ -89,8 +89,8 @@
 
     <section class="chapter" id="light" data-shot="light">
       <div class="copy">
-        <h2>A light under every key.</h2>
-        <p>74 RGB LEDs sit under the switches and shine up through them. The firmware runs four effects across the whole
+        <h2>A light under every keycap.</h2>
+        <p>72 RGB LEDs sit under the switches and shine up through them. The firmware runs four effects across the whole
           board, and both halves stay in step.</p>
         <div class="pick">
           <p class="pick-label">Effect</p>
@@ -112,7 +112,7 @@
     <section class="chapter" id="inside" data-shot="inside">
       <div class="copy">
         <h2>201 parts. You solder five pins.</h2>
-        <p>The factory fits every part on the board: the RP2040, 16&nbsp;MB of flash, 37 hot-swap sockets, 37 LEDs.
+        <p>The factory fits every part on the board: the RP2040, 16&nbsp;MB of flash, 36 hot-swap sockets, 36 LEDs, a rotary encoder.
           You push in the switches. The only soldering is the five header pins of each display.</p>
         <p class="fine">Any MX-compatible switch fits, 3-pin or 5-pin. Swap them any time, with no soldering.</p>
       </div>
@@ -132,7 +132,7 @@
 <section class="glance" aria-label="Key numbers">
   <h2>The whole keyboard, in four numbers.</h2>
   <dl class="figures">
-    <div><dt id="keyStat">74</dt><dd>keys in the exact ErgoDox positions, with its 25° thumb clusters</dd></div>
+    <div><dt id="keyStat">72</dt><dd>keys in the exact ErgoDox positions, with its 25° thumb clusters, and a rotary encoder on each half</dd></div>
     <div><dt>201</dt><dd>parts on each board, every one placed by the factory</dd></div>
     <div><dt>5</dt><dd>solder joints per half: the header of the display, nothing else</dd></div>
     <div><dt>2</dt><dd>USB-C ports. One cable runs both halves; the second is there for flashing</dd></div>
@@ -238,9 +238,9 @@
   <h2>Tech specs</h2>
   <div class="band-body">
     <dl class="spec">
-      <div><dt>Layout</dt><dd>74 keys, 37 per half, in the original ErgoDox positions with 25° thumb clusters. The inner top key of each half gives way to the display.</dd></div>
+      <div><dt>Layout</dt><dd>72 keys and two rotary encoders, 37 positions per half, in the original ErgoDox positions with 25° thumb clusters. The inner top key of each half gives way to the display.</dd></div>
       <div><dt>Switches</dt><dd>MX-compatible, plate-mount, 3-pin or 5-pin, in hot-swap sockets. Four 2u plate-mount stabilisers on the thumbs. A standard 76-key ErgoDox keycap set covers it.</dd></div>
-      <div><dt>Lighting</dt><dd>37 SK6812MINI-E RGB LEDs per half, one under each switch, shining up through it. ZMK underglow: solid, breathe, spectrum and swirl, with hue and brightness on the thumb keys. Brightness capped at 8&nbsp;% on one cable.</dd></div>
+      <div><dt>Lighting</dt><dd>36 SK6812MINI-E RGB LEDs per half, one under each switch, shining up through it. ZMK underglow: solid, breathe, spectrum and swirl, with hue and brightness on the thumb keys. Brightness capped at 8&nbsp;% on one cable.</dd></div>
       <div><dt>Display</dt><dd>Sharp LS011B7DH03 memory LCD, 160 × 68, on a nice!view-class module in each half.</dd></div>
       <div><dt>Controller</dt><dd>RP2040 on each board, 16&nbsp;MB of QSPI flash, 12&nbsp;MHz crystal. No daughterboard.</dd></div>
       <div><dt>Connection</dt><dd>USB-C on both halves; the computer plugs into the left. The halves talk over a 3.5&nbsp;mm TRRS cable at 115&nbsp;200 baud, which also powers the right half.</dd></div>
@@ -285,11 +285,11 @@
       </fieldset>
 
       <div class="copper-notes" aria-live="polite">
-        <p class="copper-note copper-note-all">Four copper sheets in one board. The two outer sheets carry the signals. The two inner sheets are almost solid: one is ground, one feeds the LEDs. <span id="viaStat">512</span> plated holes, called vias, join the sheets.</p>
-        <p class="copper-note copper-note-f">The top side. The RP2040, the USB-C socket and the other small parts sit here. It holds <span data-figure="f.tracks">2,033</span> track segments on <span data-figure="f.nets">95</span> nets, <span data-figure="f.length_mm">3,269</span>&nbsp;mm in all. The fill between the tracks is spare copper tied to ground. The data line that runs from LED to LED is on this layer.</p>
+        <p class="copper-note copper-note-all">Four copper sheets in one board. The two outer sheets carry the signals. The two inner sheets are almost solid: one is ground, one feeds the LEDs. <span id="viaStat">599</span> plated holes, called vias, join the sheets.</p>
+        <p class="copper-note copper-note-f">The top side. The RP2040, the USB-C socket and the other small parts sit here. It holds <span data-figure="f.tracks">2,055</span> track segments on <span data-figure="f.nets">95</span> nets, <span data-figure="f.length_mm">3,384</span>&nbsp;mm in all. The fill between the tracks is spare copper tied to ground. The data line that runs from LED to LED is on this layer.</p>
         <p class="copper-note copper-note-in1">One sheet of ground, with no track on it. Every part that needs ground drops a via straight down to this sheet, so the return current always has a short way back. The small rings are places where other nets pass through without touching it.</p>
-        <p class="copper-note copper-note-in2">One sheet that feeds the 37 LEDs of this half. Where the outer layers were full, the router let <span data-figure="in2.tracks">65</span> short track segments cross it: <span data-figure="in2.length_mm">87</span>&nbsp;mm on <span data-figure="in2.nets">13</span> nets.</p>
-        <p class="copper-note copper-note-b">The bottom side, under the keys: 37 hot-swap sockets with their diodes, LEDs and capacitors. It holds <span data-figure="b.tracks">1,316</span> track segments on <span data-figure="b.nets">110</span> nets, <span data-figure="b.length_mm">2,761</span>&nbsp;mm in all. On the two-layer rev B the main ground lived here, and the LED tracks cut it into islands.</p>
+        <p class="copper-note copper-note-in2">One sheet that feeds the 36 LEDs of this half. Where the outer layers were full, the router let <span data-figure="in2.tracks">271</span> short track segments cross it: <span data-figure="in2.length_mm">216</span>&nbsp;mm on <span data-figure="in2.nets">25</span> nets.</p>
+        <p class="copper-note copper-note-b">The bottom side, under the keys: 36 hot-swap sockets with their diodes, LEDs and capacitors. It holds <span data-figure="b.tracks">1,472</span> track segments on <span data-figure="b.nets">115</span> nets, <span data-figure="b.length_mm">3,019</span>&nbsp;mm in all. On the two-layer rev B the main ground lived here, and the LED tracks cut it into islands.</p>
       </div>
       <p class="copper-fine">The left half, seen from the top side, as KiCad plots it. The gaps in the stack are stretched: the real board is 1.6&nbsp;mm thick.</p>
     </div>
@@ -354,14 +354,14 @@
         <a href="order-jlcpcb.html">Order at JLCPCB</a>
         <a href="order-pcbway.html">Order at PCBWay</a>
         <a href="solder-at-home.html">Solder it at home</a></li>
-      <li><h3>Buy the parts</h3><p>74 switches, keycaps, four stabilisers, two displays, the cables and the case screws.</p>
+      <li><h3>Buy the parts</h3><p>72 switches, keycaps, two encoder knobs, four stabilisers, two displays, the cables and the case screws.</p>
         <a href="shopping-list.html">Shopping list</a></li>
-      <li><h3>Flash and test</h3><p>Drag the firmware onto each half, test every socket with tweezers, check all 74 lights.</p>
+      <li><h3>Flash and test</h3><p>Drag the firmware onto each half, test every socket with tweezers, turn and press both encoders, check all 72 lights.</p>
         <a href="assemble.html#1-check-the-assembled-pcbs">Check and flash the boards</a></li>
       <li><h3>Order the case</h3><p>Print a test top first. Then send the aluminium parts to the CNC shop.</p>
         <a href="case.html#before-machining">Before machining</a>
         <a href="order-case-cnc.html">Order the machined parts</a></li>
-      <li><h3>Assemble</h3><p>Stabilisers, board, spacer, top shell, screws. Then switches, keycaps and legs.</p>
+      <li><h3>Assemble</h3><p>Stabilisers, board, spacer, top shell, screws. Then switches, keycaps, the two knobs and legs.</p>
         <a href="assemble.html#6-assemble-the-case">Assemble the case</a></li>
       <li><h3>Type</h3><p>Connect the halves, plug the computer into the left one, remap in ZMK Studio.</p>
         <a href="assemble.html#9-connect-and-use">Connect and use</a>
@@ -379,7 +379,8 @@
 
     <div class="notes">
       <p class="note"><b>Cost.</b> Revision A's boards were estimated at about $307 to $425 for both halves, shipping included, on 2026-11-04.
-        Revision B has four layers and 82 more parts per half and has not been re-estimated: read the price from your quote.</p>
+        Revision C has four layers and 82 more parts per half, one of them a through-hole encoder, and has not been re-estimated:
+        read the price from your quote.</p>
       <p class="note"><b>Cables.</b> A USB-C data cable, not a charge-only one. A 3.5&nbsp;mm TRRS cable with four contacts, wired straight through.</p>
       <p class="note warn"><b>Two rules.</b> Plug the computer into the left half. Never plug or unplug the TRRS cable while either half has
         power: unplug USB from both halves first.</p>
@@ -390,27 +391,27 @@
 <section class="band" id="status">
   <h2>Where it stands</h2>
   <div class="band-body">
-    <p class="lede">Designed and checked. Not built yet. Revision B passes every check that can run without hardware, on both halves.
-      Nobody has held one, so the first order is a test order.</p>
+    <p class="lede">Designed and checked locally. Not ordered, not built. Revision C passes every check that can run without hardware,
+      on both halves; CI has not run on it yet. Nobody has held one, so the first order is a test order.</p>
     <div class="cols">
       <div>
         <h3 class="sub">Checked on the design files</h3>
         <ul class="checks">
           <li><b>0</b> electrical rule errors, and the netlist matches the design</li>
           <li><b>0</b> layout violations, 0 unconnected nets</li>
-          <li><b>15 of 15</b> scripted board checks</li>
+          <li><b>16 of 16</b> scripted board checks</li>
           <li><b>201 of 201</b> parts proven against the factory's own footprints</li>
           <li><b>0&nbsp;mm³</b> of collision between the board and the case</li>
           <li><b>6 of 6</b> firmware targets build</li>
           <li>A rebuild from scratch gives the same boards, byte for byte</li>
         </ul>
-        <a href="https://github.com/w0rxbend/worxboard/blob/main/docs/verification.md#rev-b-results">All results</a>
+        <a href="https://github.com/w0rxbend/worxboard/blob/main/docs/verification.md#rev-c-results">All results</a>
       </div>
       <div>
         <h3 class="sub">Only a real board can tell</h3>
         <ul class="open">
-          <li>That the factory solders the hot-swap sockets cleanly</li>
-          <li>That the displays, the link between the halves and the lights work on hardware</li>
+          <li>That the factory solders the hot-swap sockets and the encoders cleanly</li>
+          <li>That the displays, the knobs, the link between the halves and the lights work on hardware</li>
           <li>The real current of the lights and the voltage that reaches the far half</li>
           <li>That the USB-C and TRRS plugs seat fully in the case</li>
         </ul>

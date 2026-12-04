@@ -2,9 +2,10 @@
 
 # Key matrix
 
-Each half has a 6 × 7 diode matrix, `col2row`: the diode anode is on the switch/column side and the cathode on the ROW net. Diodes are 1N4148W (SOD-123) on the bottom side next to each hot-swap socket. Both PCBs share **one** matrix netlist: `COLn` is physical column Cn (C0 outer, C6 inner) on both halves.
+Each half has a 6 × 7 diode matrix, `col2row`: the diode anode is on the switch/column side and the cathode on the ROW net. Diodes are 1N4148W (SOD-123) on the bottom side next to each hot-swap socket, and on the key centre under an encoder. Both PCBs share **one** matrix netlist: `COLn` is physical column Cn (C0 outer, C6 inner) on both halves.
 
 - Keys per half: **37**, total **74**.
+- Key T3 is the push switch of the rotary encoder `ENC135` on both halves: it has no hot-swap socket and no LED. The rotation is not in the matrix: its two phases have their own GPIOs ([pinout.md](pinout.md#rp2040-pins)).
 - Slot (R0, C6) is the display on both halves and is not mapped.
 - Legends are the ZMK base layer (QMK `ergodox_ez` layer 0; LEFT/RGHT moved to layer 1).
 
@@ -49,9 +50,9 @@ The global map the keymap and ZMK Studio see. Left columns 0–6 are physical C0
 
 ## Sockets and diodes
 
-Each key has a Kailh hot-swap socket `SK` and a diode `D` on the bottom side, numbered from 101 in `layout` key order (deviation WS2a-1). The references are the same on both PCBs; the diode anode is on the switch net `MX_<key>`, the cathode on the row.
+Each key has a Kailh hot-swap socket `SK` and a diode `D` on the bottom side, numbered from 101 in `layout` key order (deviation WS2a-1). An encoder key has the encoder `ENC` on the top side in place of the socket, under the same number. The references are the same on both PCBs; the diode anode is on the switch net `MX_<key>`, the cathode on the row.
 
-| Key | Socket | Diode | Row | Column | Left legend | Right legend |
+| Key | Switch part | Diode | Row | Column | Left legend | Right legend |
 |---|---|---|---|---|---|---|
 | C0R0 | `SK101` | `D101` | `ROW0` | `COL0` | `=` | `-` |
 | C1R0 | `SK102` | `D102` | `ROW0` | `COL1` | `1` | `0` |
@@ -87,7 +88,7 @@ Each key has a Kailh hot-swap socket `SK` and a diode `D` on the bottom side, nu
 | T0 | `SK132` | `D132` | `ROW5` | `COL6` | `LGUI` | `LALT` |
 | T1 | `SK133` | `D133` | `ROW5` | `COL5` | `ALT_T(APP)` | `CTL_T(ESC)` |
 | T2 | `SK134` | `D134` | `ROW5` | `COL4` | `HOME` | `PGUP` |
-| T3 | `SK135` | `D135` | `ROW5` | `COL3` | `END` | `PGDN` |
+| T3 | `ENC135` | `D135` | `ROW5` | `COL3` | `END` | `PGDN` |
 | T4 | `SK136` | `D136` | `ROW5` | `COL2` | `BSPC` | `TAB` |
 | T5 | `SK137` | `D137` | `ROW5` | `COL1` | `SPC` | `ENT` |
 

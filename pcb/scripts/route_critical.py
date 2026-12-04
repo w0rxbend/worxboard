@@ -12,7 +12,8 @@
   J1 escape vias the pair encloses on the right half. A B.Cu track keepout runs under the pair.
   U4's VSYS reference (pin 5) runs to C2 beside it (u4_cap). On the left, B.Cu GND locks
   U4 pin 2's via to the nearest J1 shell pad (u4_gnd_left); the pour does not.
-- Key matrix: switch -> diode links, rows (F.Cu) and columns (B.Cu), vias at the thumb pads.
+- Key matrix: switch -> diode links, rows (F.Cu) and columns (B.Cu), vias at the thumb pads (a
+  through-hole column pad is its own via).
 - Decoupling: every supply cap (placed at an exit by place.CLUSTER) joined to that exit, and its
   GND pad to a via; XOUT -> R7 -> Y1 beside the crystal; a B.Cu track/via keepout under Y1.
 - U1 GND: the TESTEN pad (GND) out to a B.Cu via at the GND fill under Y1, which reaches the back
@@ -35,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pcbnew  # noqa: E402
 from shapely.geometry import LineString, Point  # noqa: E402
 
-from design import POWER_NETS  # noqa: E402
+from design import ENC_FP, POWER_NETS, SOD123, SWITCH_PADS  # noqa: E402
 from place import (EDGE_CLEARANCE, U1_ROT, U4_CAP_VIA_Y, U4_L_S, U4_PIN5, U4_VIA_OUT, USB_NETS,  # noqa: E402
                    layout_side, mm, outline_points, pt, rotate, seed_kiids, usb_diagonal)
 
@@ -71,9 +72,11 @@ U4_GND_SIDE = 1.85           # left: B.Cu clamp GND, U4 +y (opposite C2). Past t
 
 # Key matrix, key frame (mm from the switch centre, as seen from the top; B.Cu socket pads at
 # (-7.085, -2.54) COL and (5.842, -5.08) MX, diode at (0, 8.5) with the cathode west, below the
-# rev B LED in the switch window at (0, 5.08): docs/deviations.md REVB-1)
-MX_X = 7.0                   # socket pad 2 -> diode anode link (B.Cu), east of the peg hole
-MX_X_TRIES = (7.0, 7.4, 6.6, 7.8)   # the link's vertical run, first one clear of holes and keepouts
+# rev B LED in the switch window at (0, 5.08): docs/deviations.md REVB-1). Rev C: the encoder key has the
+# encoder's through-hole pads in place of the socket (push switch 7.0 from the centre) and its diode on
+# the key centre (design.SWITCH_PADS, layout.json "diodes")
+MX_X_TRIES = (7.0, 7.4, 6.6, 7.8)   # socket pad 2 -> diode anode link (B.Cu): its vertical run east of
+                                    # the peg hole, the first one clear of holes and keepouts
 ROW_VIA_DX = 1.55            # row via this far west of the cathode pad centre; the row line (F.Cu)
                              # runs at the diode's height, below the LED cutout
 EDGE_CLEAR = 0.5             # copper to the board outline, the board rule
@@ -604,40 +607,80 @@ class Router:
         return [(pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y)) for p in fp.Pads() if p.GetNumber() == num]
 
     # --- matrix ---------------------------------------------------------------------------
+    def key_parts(self) -> tuple[dict[str, pcbnew.FOOTPRINT], dict[str, pcbnew.FOOTPRINT]]:
+        """Key id -> the key's switch part (an MX socket, or the encoder), and key id -> its matrix diode.
+        Stops on a key with two switch parts or two diodes."""
+        switches, diodes = {}, {}
+        for f in self.board.GetFootprints():
+            if not f.HasField("Key"):
+                continue
+            key, fpid = f.GetField("Key").GetText(), f.GetFPIDAsString()
+            if fpid in SWITCH_PADS:
+                kind, parts = "switch parts", switches
+            elif fpid == SOD123:
+                kind, parts = "diodes", diodes
+            else:                                      # the other keyed parts are the LED and its cap
+                continue
+            if key in parts:
+                raise SystemExit(f"{key}: two {kind}, {parts[key].GetReference()} and {f.GetReference()}")
+            parts[key] = f
+        return switches, diodes
+
+    @staticmethod
+    def check_key_parts(k: dict, sk: pcbnew.FOOTPRINT | None, d: pcbnew.FOOTPRINT | None) -> None:
+        """Stop unless key k has a switch part and a diode, and its switch part is the encoder exactly when
+        layout.json flags k as an encoder key."""
+        if sk is None or d is None:
+            missing = f"switch part ({' / '.join(SWITCH_PADS)})" if sk is None else f"diode ({SOD123})"
+            raise SystemExit(f"{k['id']}: no {missing} with this Key field")
+        if (sk.GetFPIDAsString() == ENC_FP) != bool(k.get("encoder")):
+            flag = "flags" if k.get("encoder") else "does not flag"
+            raise SystemExit(f"{k['id']}: {sk.GetReference()} is {sk.GetFPIDAsString()}, but layout.json "
+                             f"{flag} the key as an encoder key")
+
     def matrix(self, keys: list[dict]) -> None:
         """Switch -> diode links for every key; rows (F.Cu) and columns (B.Cu) of the main
         block as straight lines with 45 deg jogs; vias at the 25 deg thumb keys' row and column
-        pads so the maze router only meets round items there."""
-        fps = {f.GetField("Key").GetText() + ":" + f.GetReference()[:1]: f
-               for f in self.board.GetFootprints() if f.HasField("Key") and f.GetReference()[:1] in "SD"
-               and not f.GetReference().startswith("LED")}
+        pads so the maze router only meets round items there. A through-hole column pad (the
+        encoder's push switch) is on every layer: it gets no stub and no via."""
+        switches, diodes = self.key_parts()
         self.unlocked: list[str] = []
         self.obst = {pcbnew.F_Cu: self.obstacles(pcbnew.F_Cu), pcbnew.B_Cu: self.obstacles(pcbnew.B_Cu)}
         rows, cols = {}, {}
         for k in keys:
-            sk, d = fps[k["id"] + ":S"], fps[k["id"] + ":D"]
+            sk, d = switches.get(k["id"]), diodes.get(k["id"])
+            self.check_key_parts(k, sk, d)
+            fpid = sk.GetFPIDAsString()
+            col_pad, node_pad = SWITCH_PADS[fpid]
             frame = KeyFrame(k)
-            p1, p2 = (frame.local(*self.pad_xy(sk.GetReference(), n)) for n in ("1", "2"))
+            p1, p2 = (frame.local(*self.pad_xy(sk.GetReference(), n)) for n in (col_pad, node_pad))
             dk, da = (frame.local(*self.pad_xy(d.GetReference(), n)) for n in ("1", "2"))
-            mx = self.net(sk.GetReference(), "2")
-            for x in MX_X_TRIES:                       # the first vertical clear of holes, keepouts, cutouts
+            mx = self.net(sk.GetReference(), node_pad)
+            # the link's vertical run: a socket's east of the peg hole, the first one clear of holes,
+            # keepouts and cutouts; the encoder's straight into the anode pad on the key centre
+            for x in (da[0],) if fpid == ENC_FP else MX_X_TRIES:
                 link = [frame.g(*q) for q in (p2, (x, p2[1]), (x, da[1]), da)]
                 if self.clear(link, pcbnew.B_Cu, mx):
                     self.track(mx, link, MATRIX_W, pcbnew.B_Cu)
                     break
             else:                                      # next to a mounting hole: the maze router links it
                 self.unlocked.append(sk.GetReference())
-            row, col = self.net(d.GetReference(), "1"), self.net(sk.GetReference(), "1")
+            row, col = self.net(d.GetReference(), "1"), self.net(sk.GetReference(), col_pad)
             ry = dk[1]
-            rv, cv = frame.g(dk[0] - ROW_VIA_DX, ry), frame.g(COL_X, p1[1])
+            rv = frame.g(dk[0] - ROW_VIA_DX, ry)
             if k["rot"] != 0:                          # thumbs: first via spot clear of holes
                 rv = self.via_spot(row, [frame.g(dk[0] - ROW_VIA_DX + dx, ry + dy)
                                          for dx, dy in ((0, 0), (-1.0, 0), (0, 1.2), (-2.0, 0), (-1.0, 1.2))])
-                cv = self.via_spot(col, [frame.g(COL_X, p1[1] + dy) for dy in (0, 1.2, -1.2, 2.4, -2.4)])
             self.track(row, [frame.g(*dk), rv], MATRIX_W, pcbnew.B_Cu)
             self.via(row, rv)
-            self.track(col, [frame.g(*p1), cv], MATRIX_W, pcbnew.B_Cu)
-            self.via(col, cv)
+            if self.pad(sk.GetReference(), col_pad).HasHole():
+                cv = frame.g(*p1)                      # a through-hole column pad is its own via
+            else:
+                cv = frame.g(COL_X, p1[1])
+                if k["rot"] != 0:
+                    cv = self.via_spot(col, [frame.g(COL_X, p1[1] + dy) for dy in (0, 1.2, -1.2, 2.4, -2.4)])
+                self.track(col, [frame.g(*p1), cv], MATRIX_W, pcbnew.B_Cu)
+                self.via(col, cv)
             if k["rot"] == 0:
                 rows.setdefault(k["row"], []).append((k, rv, row))
                 cols.setdefault(k["col"], []).append((k, cv, col))

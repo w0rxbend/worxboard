@@ -1,6 +1,6 @@
 // worxboard page content: version, stats, downloads, gallery, docs and navigation, from manifest.json and
 // layout.json. Kept apart from viewer.js (three.js, WebGL) so the page still fills in without them.
-import { manifest, lay } from "./data.js";
+import { manifest, lay, switchKeys } from "./data.js";
 
 // The 3D view is an enhancement: when it cannot start (no WebGL, CDN unreachable) the stylesheet shows
 // the still image and the page stays complete.
@@ -19,7 +19,7 @@ $("version").textContent = manifest.version;
 const ob = lay.sides.right.outline.vertices;
 const ext = (i) => Math.max(...ob.map((v) => v[i])) - Math.min(...ob.map((v) => v[i]));
 $("sizeStat").textContent = `${ext(0).toFixed(1)} × ${ext(1).toFixed(1)}`;
-$("keyStat").textContent = SIDES.reduce((a, s) => a + lay.sides[s].keys.length, 0);
+$("keyStat").textContent = SIDES.reduce((a, s) => a + switchKeys(s).length, 0);
 const alu = ["right_top", "right_bottom"].map((n) => manifest.parts[n]?.mass_g);
 if (alu.every((g) => typeof g === "number")) $("massStat").textContent = Math.round(alu[0] + alu[1]);
 

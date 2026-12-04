@@ -1,12 +1,12 @@
-// worxboard 3D model. Builds both halves from layout.json (PCB outline, switches, keycaps, LEDs, display),
-// places the assembled parts of the committed boards (manifest.components) and adds the case STLs when
-// the build included them. viewer.js owns the renderer, the camera and the controls.
+// worxboard 3D model. Builds both halves from layout.json (PCB outline, switches, keycaps, encoders, LEDs,
+// display), places the assembled parts of the committed boards (manifest.components) and adds the case
+// STLs when the build included them. viewer.js owns the renderer, the camera and the controls.
 // Frames: layout.json is the KiCad frame (mm, +y towards the user); the scene is the CAD frame of the
 // reference case, (x - OX, -(y - OY)) with Z up. The left half's layout data is already mirrored.
 import * as THREE from "three";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
-import { manifest, lay } from "./data.js";
+import { manifest, lay, switchKeys } from "./data.js";
 
 // Anodize colour of the case, with a keycap set that suits it. Render colours, not a fab catalogue.
 export const FINISHES = {
@@ -43,6 +43,10 @@ const CREASE = THREE.MathUtils.degToRad(28);
 
 const [OX, OY] = manifest.cad_origin;
 const cad = ([x, y]) => [x - OX, -(y - OY)];
+// Rotary encoder at an encoder key (rev C: T3), mm, z above the PCB top, as build_site.py copies them: the
+// envelope of layout/encoder.py and the knob placeholder of the case model (KNOB in case/worxboard_case.py;
+// null when the site was built without the case module). The builder buys the real knob.
+const { encoder: ENCODER, knob: KNOB } = manifest;
 const partNames = Object.keys(manifest.parts);
 export const hasCase = partNames.some((n) => manifest.parts[n].role === "top");
 export const hasRole = (role) => partNames.some((n) => manifest.parts[n].role === role);
@@ -115,6 +119,13 @@ function rectBox(r, z0, z1, mat) {
   const [a, b] = [cad([r[0], r[1]]), cad([r[2], r[3]])];
   const m = mesh(new THREE.BoxGeometry(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), z1 - z0), mat);
   m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (z0 + z1) / 2);
+  return m;
+}
+
+/** Upright cylinder of diameter d on its group's z axis, between z0 and z1. */
+function cylinder(d, z0, z1, mat) {
+  const m = mesh(new THREE.CylinderGeometry(d / 2, d / 2, z1 - z0, 48).rotateX(Math.PI / 2), mat);
+  m.position.z = (z0 + z1) / 2;
   return m;
 }
 
@@ -237,11 +248,19 @@ const SCREENS = {
 };
 
 // ---------- one half ----------
+/** Put a group on key k: origin on the key centre, x along the key's width. */
+function atKey(k, g) {
+  g.position.set(...cad([k.x, k.y]), 0);
+  g.rotation.z = THREE.MathUtils.degToRad(k.rot);
+  return g;
+}
+
+/** Where key k sits in the matrix, as its tooltip prints it. */
+const matrixInfo = (k) => `ZMK RC(${k.rc[0]},${k.rc[1]})  ·  ROW${k.row} / COL${k.col}`;
+
 function keyGroup(side, k, groups, ctx) {
-  const [x, y] = cad([k.x, k.y]);
-  const info = `${side} ${k.id}  ${k.legend}\nZMK RC(${k.rc[0]},${k.rc[1]})  ·  ROW${k.row} / COL${k.col}\n` +
+  const info = `${side} ${k.id}  ${k.legend}\n${matrixInfo(k)}\n` +
     `x ${k.x.toFixed(2)}  y ${k.y.toFixed(2)}  rot ${k.rot}°  ·  ${k.w}×${k.h}u`;
-  const at = (g) => { g.position.set(x, y, 0); g.rotation.z = THREE.MathUtils.degToRad(k.rot); return g; };
 
   // switch: lower body through the plate, upper housing and stem above it
   const sw = new THREE.Group();
@@ -252,7 +271,7 @@ function keyGroup(side, k, groups, ctx) {
   const stem = mesh(new THREE.BoxGeometry(4, 4, 1.2), M.stem);
   stem.position.z = Z.swTop + 0.6;
   sw.add(lower, upper, stem);
-  groups.switches.add(at(sw));
+  groups.switches.add(atKey(k, sw));
 
   // keycap with a legend decal on its top face
   const w = k.w * lay.pitch - CAP.gap, h = k.h * lay.pitch - CAP.gap;
@@ -265,14 +284,36 @@ function keyGroup(side, k, groups, ctx) {
   decal.position.z = Z.capTop + 0.02;
   clipped.add(decal.material);
   ctx.legends.push({ decal, onMod });
-  groups.caps.add(at(new THREE.Group().add(body, decal)));
+  groups.caps.add(atKey(k, new THREE.Group().add(body, decal)));
 
   // hot-swap socket on the bottom side (mirrored footprint on the left)
   const mx = side === "left" ? -1 : 1;
   const sock = describe(mesh(new THREE.BoxGeometry(...SOCKET.size, SOCKET.h), M.socket),
     `${side} hot-swap socket ${k.id}\nMX hot-swap socket CPG151101S11-16, bottom side`, ctx);
   sock.position.set(mx * SOCKET.off[0], -SOCKET.off[1], Z.pcb - SOCKET.h / 2);
-  groups.pcb.add(at(new THREE.Group().add(sock)));
+  groups.pcb.add(atKey(k, new THREE.Group().add(sock)));
+}
+
+/**
+ * An encoder key: the encoder stands on the PCB in place of the switch and its socket, its body along the
+ * key's width and height, and the knob, when the manifest has one, takes the place of the keycap. The key
+ * has no LED, so ledGroups lights nothing here.
+ */
+function encoderGroup(side, k, groups, ctx) {
+  const E = ENCODER, z = (above) => Z.pcbTop + above;
+  const body = mesh(new THREE.BoxGeometry(...E.body, E.body_top_z), M.chip);
+  body.position.z = z(E.body_top_z / 2);
+  const collar = cylinder(E.collar_d, z(E.body_top_z), z(E.collar_top_z), M.metal);
+  const shaft = cylinder(E.shaft_d, z(E.collar_top_z), z(E.shaft_tip_z), M.metal);
+  const part = `${side} rotary encoder ${k.id}\nAlps EC11E15244B2 with push switch, top side (fitted by the fab)`;
+  for (const m of [body, collar, shaft]) describe(m, part, ctx);
+  groups.pcb.add(atKey(k, new THREE.Group().add(body, collar, shaft)));
+
+  if (!KNOB) return;
+  const knob = describe(cylinder(KNOB.diameter, z(KNOB.bottom_z), z(KNOB.bottom_z + KNOB.height), M.alu),
+    `${side} ${k.id}  knob, press for ${k.legend}\n${matrixInfo(k)}\n` +
+    `Ø${KNOB.diameter} × ${KNOB.height} mm stand-in: the builder chooses the knob`, ctx);
+  groups.caps.add(atKey(k, new THREE.Group().add(knob)));
 }
 
 /** One instanced quad per entry of `items` ({x, y, rot, w, h} in the KiCad frame), flat at height z. */
@@ -291,10 +332,13 @@ function instancedQuads(items, z, mat) {
 /**
  * The lit LEDs of one half: a pool of light on the plate under each keycap, a fainter halo around the
  * switch just below the keycap (what shows between the caps from the side) and the LED body on the PCB.
+ * Every array is indexed by LED, in chain order: a key without an LED (the encoder key) gets no light.
  */
 function ledGroups(side, groups, ctx) {
   const s = lay.sides[side];
-  const cells = s.keys.map((k) => ({ ...k, w: k.w * lay.pitch + GLOW_SPILL, h: k.h * lay.pitch + GLOW_SPILL }));
+  const keyById = new Map(s.keys.map((k) => [k.id, k]));
+  const litKeys = s.leds.map((l) => keyById.get(l.key));
+  const cells = litKeys.map((k) => ({ ...k, w: k.w * lay.pitch + GLOW_SPILL, h: k.h * lay.pitch + GLOW_SPILL }));
   const pools = instancedQuads(cells, Z.plateTop + 0.25, M.glow);
   const halos = instancedQuads(cells, Z.capBottom - 0.6, M.glow);
   const bodies = instancedQuads(s.leds.map((l) => ({ ...l, w: LED_BODY[0], h: LED_BODY[1] })), Z.pcbTop + 0.06, M.led);
@@ -303,7 +347,7 @@ function ledGroups(side, groups, ctx) {
   groups.pcb.add(bodies);
   // swirl phase: the position across the whole pair, 0 at the far left and 1 at the far right
   const sign = side === "left" ? -1 : 1;
-  const phases = s.keys.map((k) => 0.5 + (sign * PAIR_DX + cad([k.x, k.y])[0]) / (4 * PAIR_DX));
+  const phases = litKeys.map((k) => 0.5 + (sign * PAIR_DX + cad([k.x, k.y])[0]) / (4 * PAIR_DX));
   ctx.leds.push({ lit: [[pools, 1], [halos, HALO_GAIN], [bodies, 1]], phases });
 }
 
@@ -325,7 +369,9 @@ function displayGroup(side, ctx) {
 function pcbGroup(side, ctx) {
   const g = new THREE.Group();
   const s = lay.sides[side];
-  g.add(describe(mesh(pcbGeometry(side), M.pcb), `worxboard-${side} PCB\n4-layer, 1.6 mm, ENIG\n${s.keys.length} keys`, ctx));
+  const encoders = s.keys.filter((k) => k.encoder).map((k) => `, encoder at ${k.id}`).join("");
+  g.add(describe(mesh(pcbGeometry(side), M.pcb),
+    `worxboard-${side} PCB\n4-layer, 1.6 mm, ENIG\n${switchKeys(side).length} keys${encoders}`, ctx));
   g.add(describe(rectBox(manifest.bodies[side].J3, Z.pcbTop, Z.pcbTop + J3_H, M.chip), "J3  display socket, 5.0 mm (fitted by the fab)", ctx));
   // assembled parts at their footprint pose: box = [cx, cy, w, l, h] in the footprint frame
   for (const c of manifest.components[side]) {
@@ -367,7 +413,7 @@ function legAssembly(stl, ctx) {
 function half(side, stl, ctx) {
   const groups = Object.fromEntries([...LAYERS, "legs"].map((n) => [n, new THREE.Group()]));
   groups.pcb.add(pcbGroup(side, ctx));
-  for (const k of lay.sides[side].keys) keyGroup(side, k, groups, ctx);
+  for (const k of lay.sides[side].keys) (k.encoder ? encoderGroup : keyGroup)(side, k, groups, ctx);
   ledGroups(side, groups, ctx);
   const add = (layer, mat) => { if (stl[`${side}_${layer}`]) groups[layer].add(casePart(`${side}_${layer}`, mat, stl, ctx)); };
   add("bottom", M.alu);

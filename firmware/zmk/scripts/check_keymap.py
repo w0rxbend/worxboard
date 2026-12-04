@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check worxboard.keymap: 74 bindings per layer and base layer == layout.json legends (§5).
+"""Check worxboard.keymap: 74 bindings per layer, base layer == layout.json legends (§5), and the
+knob rotation bound on the base layer only (rev C).
 
     python3 firmware/zmk/scripts/check_keymap.py
 """
@@ -15,6 +16,10 @@ KEYMAP = ROOT / "firmware/zmk/config/worxboard.keymap"
 LAYOUT_JSON = ROOT / "layout/build/layout.json"
 KEYS = 74
 LAYERS = 3
+# Knob rotation (rev C), clockwise then counter-clockwise, in zmk,keymap-sensors order: left, right
+KNOBS = ["&inc_dec_kp C_VOL_UP C_VOL_DN", "&inc_dec_kp PG_DN PG_UP"]
+# One property of a layer node. (?<![-\w]): `bindings` is not the tail of `sensor-bindings`
+LAYER_PROP = r"(\w+)\s*\{[^{}]*?(?<![-\w])%s\s*=\s*<(.*?)>;"
 
 # §5 legend (QMK spelling) -> ZMK binding after #define expansion
 LEGEND = {
@@ -40,28 +45,39 @@ def expected(legend: str) -> str:
     return f"&kp {legend}"
 
 
-def layers(text: str) -> dict[str, list[str]]:
+def layers(text: str, prop: str) -> dict[str, list[str]]:
+    """Layer name -> the entries of its `prop` (`bindings` or `sensor-bindings`), #defines expanded."""
     text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
     defines = dict(re.findall(r"^#define\s+(\w+)\s+(.+?)\s*$", text, flags=re.M))
     keymap = text[text.index("compatible = \"zmk,keymap\""):]
     out = {}
-    for name, body in re.findall(r"(\w+)\s*\{[^{}]*?bindings\s*=\s*<(.*?)>;", keymap, flags=re.S):
+    for name, body in re.findall(LAYER_PROP % prop, keymap, flags=re.S):
         joined = " ".join(defines.get(t, t) for t in body.split())
         out[name] = ["&" + b.strip() for b in joined.split("&") if b.strip()]
     return out
 
 
+def knob_errors(text: str, base: str) -> list[str]:
+    """Only the base layer binds the knobs: a layer without sensor-bindings passes a turn down to it."""
+    knobs = layers(text, "sensor-bindings")
+    if knobs == {base: KNOBS}:
+        return []
+    return [f"sensor-bindings are {knobs}, want {KNOBS} on layer {base} only"]
+
+
 def main() -> int:
-    found = layers(KEYMAP.read_text())
+    text = KEYMAP.read_text()
+    found = layers(text, "bindings")
     errors = []
     if len(found) != LAYERS:
         errors.append(f"{len(found)} layers, want {LAYERS}")
     for name, binds in found.items():
         if len(binds) != KEYS:
             errors.append(f"layer {name}: {len(binds)} bindings, want {KEYS}")
+    base_name, base = next(iter(found.items()))
+    errors += knob_errors(text, base_name)
     data = json.loads(LAYOUT_JSON.read_text())
     legends = {s: {k["id"]: k["legend"] for k in v["keys"]} for s, v in data["sides"].items()}
-    base = next(iter(found.values()))
     for i, (t, got) in enumerate(zip(data["transform_order"], base)):
         want = expected(legends[t["side"]][t["id"]])
         if got != want:
@@ -69,7 +85,8 @@ def main() -> int:
     for e in errors:
         print(e, file=sys.stderr)
     if not errors:
-        print(f"keymap ok: {len(found)} layers x {KEYS} bindings, base matches layout.json")
+        print(f"keymap ok: {len(found)} layers x {KEYS} bindings, base matches layout.json, "
+              f"{len(KNOBS)} knob bindings")
     return 1 if errors else 0
 
 

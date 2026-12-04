@@ -20,13 +20,15 @@ from . import holes as _holes
 from . import leds as _leds
 from . import outline as _outline
 from . import zones as _zones
+from .encoder import encoder_angle, encoder_origin, encoder_pads
 from .jacks import JACKS, Jack
 from .keys import MAIN_KEYS, PITCH, Key, cell, housing
 from .thumbs import THUMB_KEYS, stab_dir, stab_holes
 
 __all__ = ["MIRROR_X", "PITCH", "SIDES", "Key", "Jack", "keys", "leds", "display", "jacks", "holes",
            "anchors", "outline", "outline_vertices", "outline_segments", "zones",
-           "transform_order", "cell", "housing", "stab_holes", "stab_dir"]
+           "transform_order", "cell", "housing", "stab_holes", "stab_dir",
+           "encoder_angle", "encoder_origin", "encoder_pads"]
 
 MIRROR_X = 260.0
 SIDES = ("left", "right")
@@ -55,20 +57,22 @@ def _rect(side: str, r: Rect) -> Rect:
 
 
 def keys(side: str) -> list[Key]:
-    """The 37 switches of one half: main block, then thumbs T0..T5."""
+    """The 37 key positions of one half: main block, then thumbs T0..T5. Rev C: 36 MX switches and the
+    encoder key (`Key.encoder`, T3), whose push switch keeps the matrix slot."""
     _check(side)
     return [replace(k, x=mx(side, k.x), rot=k.rot if side == "right" else -k.rot)
             for k in (*MAIN_KEYS, *THUMB_KEYS)]
 
 
 def leds(side: str) -> list[dict]:
-    """Per-key RGB chain (rev B) in data order: LED/cap refs, key id, centre, direction to the next."""
+    """Per-key RGB chain (rev B) in data order: LED/cap refs, key id, centre, direction to the next.
+    One LED under every MX switch: 36 since rev C, none under the encoder key."""
     _check(side)
     return _leds.leds(keys(side))
 
 
 def diode_point(side: str, key_id: str) -> tuple[float, float]:
-    """Matrix diode centre of a key (below its LED)."""
+    """Matrix diode centre of a key: below its LED, or on the key centre of an encoder key."""
     _check(side)
     return _leds.diode(next(k for k in keys(side) if k.id == key_id))
 

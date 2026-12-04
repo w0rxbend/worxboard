@@ -12,7 +12,6 @@ e.g. the six stacked RP2040 IOVDD pins). A net of None places a no-connect flag.
 from __future__ import annotations
 
 import sys
-from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -61,17 +60,30 @@ RETIRED = {
     "C91749": "Epson 12 MHz crystal: 19 left at JLC on 2026-11-02",
     "C15525": "10 uF 0402 6.3 V: replaced by the 0603 10 V C19702 for DC-bias margin (rev B, REVB-3)",
 }
-# Per-key RGB (rev B, docs/deviations.md REVB-1): SK6812MINI-E under every switch, VLED from VSYS through
-# a current-limited switch the firmware enables, data through a 3.3 V -> VLED buffer
+# Per-key RGB (rev B, docs/deviations.md REVB-1): SK6812MINI-E under every MX switch (none at the encoder
+# key), VLED from VSYS through a current-limited switch the firmware enables, data through a 3.3 V -> VLED
+# buffer
 LCSC_LED = "C5149201"       # OPSCO SK6812MINI-E, reverse mount through a 3.4 x 3.0 mm cutout
 LCSC_VLED_SW = "C55136"     # Silergy SY6280AAC: Ilim = 6800 / Rset; R14 15k -> 0.45 A (its 0.4 A minimum)
 LCSC_BUF = "C100024"        # TI SN74LV1T34DBVR: VIH 2.0 V at 5 V VCC, 5.5 V tolerant input (no positive input
                             # clamp, so GP22 may drive it while VLED is off; U6 discharges VLED through 150 ohm)
 LED_FP = "worxboard:LED_SK6812MINI-E_ReverseMount"   # stock, pads 0.1 mm out (gen_footprints.py)
+# Rotary encoder with push switch at the encoder key, T3 (rev C, docs/deviations.md REVC): a THT part on
+# the top side that JLC fits. The push switch is the key's matrix switch. Terminals A and B switch to C
+# (GND); each has a 10k pull-up to 3V3 (R17 / R18) on top of the internal pull-up the firmware enables
+LCSC_ENC = "C470754"        # Alps Alpine EC11E15244B2: 30 detents / 15 pulses, 20 mm D shaft,
+                            # push 1.5 mm / 4 N; second source C370970 (EC11E15244G1, push 0.5 mm / 6 N),
+                            # same land pattern
+ENC_FP = "worxboard:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm"   # stock, 1.1 mm signal holes,
+                                                                      # 3.0 x 1.5 lug slots, cross courtyard
+                                                                      # (gen_footprints.py)
 
-# Matrix references: SK<n> socket + D<n> diode, n = KEY_REF0 + index in layout.keys()
-# (the spec's SK_xx / D_xx names are not valid KiCad references; deviation WS2a-1)
+# Matrix references: SK<n> socket (ENC<n> at the encoder key) + D<n> diode, n = KEY_REF0 + index in
+# layout.keys() (the spec's SK_xx / D_xx names are not valid KiCad references; deviation WS2a-1)
 KEY_REF0 = 101
+# (column pad, switch-node pad) of a key's switch part, by footprint. The key's diode has its anode on
+# the switch node
+SWITCH_PADS = {MX_FP: ("1", "2"), ENC_FP: ("S2", "S1")}
 
 # Power nets (netclass Power, spec §8.4)
 POWER_NETS = ("VBUS", "VSYS", "VLINK", "VLED", "3V3", "GND")
@@ -89,7 +101,7 @@ class Part:
     group: str
     in_bom: bool = True            # False: JP1, test pads, holes (spec §7)
     dnp: bool = False              # True: on the board but not fitted by JLC (no such part on rev A)
-    key: str = ""                  # layout key id of a matrix SK/D part (also its "Key" field)
+    key: str = ""                  # layout key id of a matrix SK/ENC/D part (also its "Key" field)
     extra: dict[str, str] = field(default_factory=dict)   # further symbol fields
 
 
@@ -168,7 +180,9 @@ def _mcu() -> list[Part]:
     parts += [C(f"C{8 + i}", "100n", "3V3", g) for i in range(8)]
     parts += [C("C16", "100n", "1V1", g), C("C17", "100n", "1V1", g),
               C("C18", "1u", "3V3", g), C("C19", "1u", "1V1", g)]
-    parts += [TP(f"TP{6 + i}", f"TP{6 + i}", g) for i in range(2)]       # GP24, GP25 spares (GP22/23: RGB)
+    # Rev C: GP24 / GP25 read the encoder (the rev B spares TP6 / TP7). The pull-ups sit beside U1: with the
+    # internal 50-80k alone, the OFF level at the Alps sliding-noise limit is under VIL (deviations REVC)
+    parts += [R("R17", "10k", "ENC_A", "3V3", g), R("R18", "10k", "ENC_B", "3V3", g)]
     parts += [TP("TP8", "SWCLK", g), TP("TP9", "SWDIO", g), TP("TP10", "GND", g)]
     return parts
 
@@ -198,7 +212,7 @@ def _display() -> list[Part]:
 
 
 def _rgb(side: str) -> list[Part]:
-    """VLED switch, data buffer, and one SK6812MINI-E + 100 nF per key in chain order (layout.leds)."""
+    """VLED switch, data buffer, and one SK6812MINI-E + 100 nF per MX key in chain order (layout.leds)."""
     g = "RGB"
     parts = [
         Part("U6", "worxboard:SY6280AAC", "SY6280AAC", "Package_TO_SOT_SMD:SOT-23-5", LCSC_VLED_SW,
@@ -231,13 +245,28 @@ def switch_net(key_id: str) -> str:
     return f"MX_{key_id}"
 
 
+def _switch(n: int, k: layout.Key, group: str) -> Part:
+    """Key k's switch part: an MX hot-swap socket, or the encoder with its push switch at an encoder key."""
+    footprint = ENC_FP if k.encoder else MX_FP
+    col_pad, node_pad = SWITCH_PADS[footprint]
+    pins = {col_pad: f"COL{k.col}", node_pad: switch_net(k.id)}
+    if k.encoder:
+        return Part(f"ENC{n}", "Device:RotaryEncoder_Switch_MP", "EC11E15244B2", footprint, LCSC_ENC,
+                    {"A": "ENC_A", "B": "ENC_B", "C": "GND", "MP": "GND", **pins}, group, key=k.id,
+                    extra={"Key": k.id})
+    return Part(f"SK{n}", "worxboard:SW_Push_MX", "MX", footprint, LCSC_SOCKET, pins, group, key=k.id,
+                extra={"Key": k.id})
+
+
 def _matrix(side: str) -> list[Part]:
     g = "MATRIX"
+    keys = layout.keys(side)
+    assert sum(k.encoder for k in keys) <= 1, (
+        "one encoder per half: ENC_A / ENC_B are one GPIO pair (layout/pins.py)")
     parts = []
-    for n, k in enumerate(layout.keys(side), KEY_REF0):
+    for n, k in enumerate(keys, KEY_REF0):
         key = {"Key": k.id}
-        parts.append(Part(f"SK{n}", "worxboard:SW_Push_MX", "MX", MX_FP, LCSC_SOCKET,
-                          {"1": f"COL{k.col}", "2": switch_net(k.id)}, g, key=k.id, extra=key))
+        parts.append(_switch(n, k, g))
         parts.append(Part(f"D{n}", "Diode:1N4148W", "1N4148W", SOD123, "C81598",
                           {"A": switch_net(k.id), "K": f"ROW{k.row}"}, g, key=k.id, extra=key))
     parts += [Part(f"H{i + 1}", "Mechanical:MountingHole", "MountingHole", HOLE_FP, "", {}, g, in_bom=False,
@@ -252,16 +281,6 @@ def design(side: str) -> list[Part]:
     refs = [p.ref for p in parts]
     assert len(refs) == len(set(refs)), "duplicate reference"
     return parts
-
-
-def matrix_nets(parts: list[Part]) -> dict[str, frozenset[tuple[str, str]]]:
-    """ROW/COL/MX_ nets -> {(ref, pin key)} over the matrix parts."""
-    nets: dict[str, set[tuple[str, str]]] = defaultdict(set)
-    for p in parts:
-        if p.group == "MATRIX":
-            for pin, net in p.pins.items():
-                nets[net].add((p.ref, pin))
-    return {n: frozenset(v) for n, v in nets.items()}
 
 
 def main(argv: list[str]) -> int:

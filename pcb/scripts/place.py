@@ -5,9 +5,10 @@
 
 Every footprint gets the reference, value, FPID, nets and KIID path of its symbol, so DRC
 schematic parity passes. Positions come from layout/build/layout.json (left = mirrored right
-frame, rot_L = -rot_R, B-side parts flipped); the MCU cluster is placed in the U1 frame. The
-script also draws Edge.Cuts, sets the netclasses and rules (in the .kicad_pro), and adds the
-GND pours and silkscreen. It asserts that every top-side courtyard lies in Z_BACK u Z_TRRS.
+frame, rot_L = -rot_R, B-side parts flipped); the MCU cluster is placed in the U1 frame; the rev C
+encoder stands on the top side at its key, at the pose of layout/encoder.py. The script also draws
+Edge.Cuts, sets the netclasses and rules (in the .kicad_pro), and adds the GND pours and silkscreen.
+It asserts that every top-side courtyard lies in Z_BACK u Z_TRRS, except for the encoder at its key.
 
 Runs in kicad/kicad:10.0.7 (pcbnew) with shapely on PYTHONPATH (spec §9.1).
 """
@@ -27,7 +28,8 @@ import pcbnew  # noqa: E402
 from shapely.geometry import Polygon, box  # noqa: E402
 from shapely.ops import unary_union  # noqa: E402
 
-from design import POWER_NETS  # noqa: E402
+import layout  # noqa: E402
+from design import ENC_FP, POWER_NETS, SOD123  # noqa: E402
 from netcmp import load as load_netlist  # noqa: E402
 
 LAYOUT_JSON = ROOT / "layout/build/layout.json"
@@ -106,6 +108,10 @@ CLUSTER = {
     "C16": (-1.05, -7.6, 90), "C19": (0.05, -7.6, 90),               # 1V1 at the pin-50 fan end (45, 50)
     "C17": (2.45, 8.4, 270),                                         # 1V1 below the pin-23 fan end,
                                                                      # clear of the SWCLK lane (pin 24)
+    # Rev C encoder pull-ups (deviations REVC): east of the pin 36 / 37 fan ends (7.2, 0.65) / (7.5, 0.25),
+    # past the 2 mm escape lanes of that fan (complete_routes.ESCAPE_LEN), in the order of the pins.
+    # Pad 1 (the phase) faces U1, pad 2 (3V3) the side the 3V3 feed of the east bus comes from
+    "R18": (10.5, 0.3, 0), "R17": (10.5, 1.5, 0),
 }
 CLUSTER_SIDE = {
     "right": {"C6": (-1.0, 12.2, 0), "C7": (1.2, 12.2, 0)},
@@ -124,8 +130,7 @@ PLACE_R = {
     "U3": (199.6, 46.4, 0), "C3": (202.8, 45.2, 90), "C4": (202.8, 48.0, 90),
     "R5": (190.6, 47.6, 90), "R6": (190.6, 50.4, 90),
     "JP1": (186.6, 51.6, 0), "F1": (192.8, 52.8, 0),
-    "TP11": (171.0, 55.5, 0), "TP6": (177.6, 55.5, 0),
-    "TP7": (179.8, 55.5, 0), "TP8": (182.0, 55.5, 0), "TP9": (184.2, 55.5, 0), "TP10": (186.4, 55.5, 0),
+    "TP11": (171.0, 55.5, 0), "TP8": (182.0, 55.5, 0), "TP9": (184.2, 55.5, 0), "TP10": (186.4, 55.5, 0),
     "TP1": (81.6, 44.4, 0), "TP2": (83.8, 44.4, 0), "TP3": (86.0, 44.4, 0),
     "J2": (57.375, 103.0, 0), "U5": (55.4, 94.6, 0), "R11": (61.4, 94.8, 90), "R12": (59.8, 94.8, 90),
     # Rev B RGB (REVB-1): U6 VLED switch beside U3 on VSYS (C20 VLED at OUT, C21 VSYS at IN, R14 ISET,
@@ -139,8 +144,7 @@ PLACE_L = {
     "J1": (74.0, 34.25, 180),
     "U2": (96.0, 53.7, 180), "C5": (90.0, 55.4, 90), "R8": (89.0, 52.6, 90), "R9": (87.8, 52.6, 90),
     "R1": (80.5, 39.6, 0), "R2": (70.2, 43.4, 0),
-    "TP11": (81.0, 33.8, 0), "TP6": (81.0, 36.0, 0),
-    "TP7": (83.2, 36.0, 0), "TP8": (87.6, 34.0, 0), "TP9": (87.6, 36.2, 0), "TP10": (85.4, 36.2, 0),
+    "TP11": (81.0, 33.8, 0), "TP8": (87.6, 34.0, 0), "TP9": (87.6, 36.2, 0), "TP10": (85.4, 36.2, 0),
     # RGB: SOT-23-5 pins cannot mirror, so U6 keeps the right half's turn and its passives keep their
     # pins (not mirrored); U7 turns 180 so its input faces U1
     "U6": (58.6, 51.2, 0), "C20": (55.6, 50.6, 90), "C21": (61.6, 50.6, 90),
@@ -166,7 +170,7 @@ U4_CAP_Y = -3.695                # C2 centre: across the D+ row (pins 1 / 6 at y
 U4_CAP_VIA_Y = -2.0              # VSYS via between the D+ row and C2 pad 1
 
 # Silkscreen, right frame (text, x, y, rot)
-SILK = [("worxboard {S} rev B", 130.0, 45.0, 0),
+SILK = [("worxboard {S} rev C", 130.0, 45.0, 0),
         ("DO NOT HOT-PLUG TRRS", 51.6, 116.0, 90), ("HOST → LEFT", 53.4, 116.0, 90),
         ("JP1: cut = split power", 186.6, 54.2, 0)]
 
@@ -275,6 +279,15 @@ def place(fp: pcbnew.FOOTPRINT, x: float, y: float, rot: float, back: bool = Fal
     fp.Rotate(fp.GetPosition(), pcbnew.EDA_ANGLE(rot, pcbnew.DEGREES_T))
 
 
+def encoder_pose(side: str, key_id: str) -> tuple[float, float, float]:
+    """(x, y, rot) of the encoder footprint at an encoder key: its shaft on the key centre, turned per
+    side. layout/encoder.py is the one source of the pose; layout.json does not carry it."""
+    k = next((k for k in layout.keys(side) if k.id == key_id and k.encoder), None)
+    if k is None:
+        raise SystemExit(f"encoder footprint at {key_id}: not an encoder key of layout.keys({side!r})")
+    return (*layout.encoder_origin(k, side), layout.encoder_angle(k, side))
+
+
 def add_footprints(board: pcbnew.BOARD, side: str, net_path: Path) -> None:
     nl = load_netlist(net_path)
     nets = {}
@@ -311,9 +324,13 @@ def add_footprints(board: pcbnew.BOARD, side: str, net_path: Path) -> None:
         elif key and ref.startswith("SK"):
             k = keys[key]
             place(fp, k["x"], k["y"], k["rot"], back=True)
-        elif key:
+        elif key and c.footprint == ENC_FP:             # rev C: a top-side part at its key
+            place(fp, *encoder_pose(side, key))
+        elif key and c.footprint == SOD123:
             k = keys[key]
             place(fp, *lay["diodes"][key], k["rot"] + 180.0, back=True)
+        elif key:
+            raise SystemExit(f"{ref}: keyed part with footprint {c.footprint} has no placement rule")
         elif "Hole" in c.fields:
             place(fp, *holes[int(c.fields["Hole"])], 0.0)
         else:
@@ -508,7 +525,8 @@ def check_zones(board: pcbnew.BOARD, side: str) -> list[str]:
     errs = []
     for fp in board.GetFootprints():
         ref = fp.GetReference()
-        if fp.IsFlipped() or ref.startswith(("H", "STAB_")):
+        # the encoder stands at its key on the top side, not in a component zone
+        if fp.IsFlipped() or ref.startswith(("H", "STAB_")) or fp.GetFPIDAsString() == ENC_FP:
             continue
         cy = courtyard(fp)
         if cy is None:

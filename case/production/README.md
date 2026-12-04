@@ -9,14 +9,20 @@ generated from the model; only this page and the three `ORDER_NOTES.md` are writ
 | 1 tree of 8 leg foot caps (FDM TPU 95A); the 2 plate spacers (MJF PA12) are optional and not in the first order | [JLC3DP](https://jlc3dp.com) | [`jlc3dp/`](jlc3dp/ORDER_NOTES.md): STL |
 | 16 × M2.5×12 countersunk screws, 8 rubber feet, 6 M3 leg thumbscrews, 6 friction washers | any hardware shop | [`hardware.csv`](hardware.csv) |
 
-The PCBs, the switches, keycaps, the two nice!view displays and the TRRS and USB-C cables are not
-part of this package.
+The PCBs, the switches, keycaps, the two encoder knobs, the two nice!view displays and the TRRS and
+USB-C cables are not part of this package.
+
+**PCB rev C.** The machined parts did not change for PCB rev C, so the case revision is still A5:
+the rotary encoder that rev C puts at thumb key T3 stands in that key's own 14.0 mm switch cut-out.
+The two plate spacers did change: their T3 opening is 16.0 × 15.0 mm in place of 15.0 × 15.0. **A
+spacer printed for a rev B board does not fit a rev C board**; a rev C spacer fits both
+([`jlc3dp/`](jlc3dp/ORDER_NOTES.md#plate-spacers)).
 
 ## Before ordering
 
 1. The PCB order must be final: `just fitcheck` reports 0 mm³ against both PCB STEPs (the `fit` job
    of the `pcb` workflow runs it on every push, with the J3 socket and the layout envelopes of the
-   USB-C, TRRS, nice!view and hot-swap socket bodies).
+   USB-C, TRRS, nice!view and hot-swap socket bodies and, since rev C, of the rotary encoder).
 2. `just model corners order production-check` passes: every internal corner meets JLCCNC's
    radius-for-depth rule and this folder matches the model (the `case` workflow runs both on every
    push).
@@ -41,6 +47,13 @@ part of this package.
   counterbore and the screw reaches 8.0 mm. Measure a stock ErgoDox EZ spring thumbscrew before
   using it.
 - **Foot caps.** Snip the caps off the tree at their base and push them onto the leg spigots.
+- **Encoder knob (PCB rev C).** The encoder at T3 has a 6 mm D shaft, 4.5 mm across the flat, that
+  ends 24.5 mm above the PCB top, 15.5 mm above the case top. The knob may be at most 18 mm in
+  diameter: a wider one comes closer than 0.9 mm to the T2 and T4 keycaps. Its bottom must rest at
+  least 13.5 mm above the PCB top, 4.5 mm above the case top: a lower one lands on the encoder's
+  collar when it is pressed (collar top 11.5 mm, push travel up to 2.0 mm). `just model` holds
+  both limits (`KNOB_LIMIT` in `case/worxboard_case.py`): a knob at the limits keeps 0.974 mm to
+  the keycaps and 0.00 mm over the collar at 2.0 mm of push.
 
 ## Files and sizes
 

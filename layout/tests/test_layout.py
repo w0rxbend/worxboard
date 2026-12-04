@@ -287,8 +287,8 @@ def test_display_clears_c6r1_well():
 def test_led_chain(side):
     leds = L.leds(side)
     keys = {k.id: k for k in L.keys(side)}
-    assert [d["ref"] for d in leds] == [f"LED{101 + i}" for i in range(L.KEYS_PER_HALF)]
-    assert sorted(d["key"] for d in leds) == sorted(keys)
+    assert [d["ref"] for d in leds] == [f"LED{101 + i}" for i in range(36)]   # rev C: none under the encoder
+    assert sorted(d["key"] for d in leds) == sorted(i for i, k in keys.items() if not k.encoder)
     for d in leds:
         k = keys[d["key"]]
         assert L.cell(k).contains(Point(d["x"], d["y"]))            # under its own key
@@ -296,6 +296,14 @@ def test_led_chain(side):
     hops = [math.dist((a["x"], a["y"]), (b["x"], b["y"])) for a, b in zip(leds, leds[1:])]
     assert max(hops) < 31.0                                         # neighbours only
     assert leds[-1]["next"] is None and all(d["next"] for d in leds[:-1])
+
+
+@pytest.mark.parametrize("side", L.SIDES)
+def test_led_chain_passes_the_encoder(side):
+    """Rev C: the chain hops T4 -> T2 past T3, so T2 / T0 / T1 are LED134 / 135 / 136 and LED137 is gone."""
+    tail = [(d["ref"], d["cap"], d["key"]) for d in L.leds(side)[-5:]]
+    assert tail == [("LED132", "C132", "T5"), ("LED133", "C133", "T4"), ("LED134", "C134", "T2"),
+                    ("LED135", "C135", "T0"), ("LED136", "C136", "T1")]
 
 
 def test_led_chain_mirrors():
@@ -307,9 +315,10 @@ def test_led_chain_mirrors():
 
 @pytest.mark.parametrize("side", L.SIDES)
 def test_led_and_diode_clear_of_switch_holes(side):
-    """LED body cutout (3.4 x 3.0) and the diode stay clear of the MX centre post and pin holes."""
+    """LED body cutout (3.4 x 3.0) and the diode stay clear of the MX centre post and pin holes. An encoder
+    key has neither an LED nor MX holes, and its diode is on the key centre (test_encoder.py)."""
     from layout.leds import key_point
-    for k in L.keys(side):
+    for k in (k for k in L.keys(side) if not k.encoder):
         led = key_point(k, (0.0, 5.08))
         for hole, r in (((0.0, 0.0), 2.0), ((-3.81, -2.54), 1.5), ((2.54, -5.08), 1.5),
                         ((-5.08, 0.0), 0.875), ((5.08, 0.0), 0.875)):

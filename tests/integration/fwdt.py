@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The firmware devicetree facts that must agree with the PCB: matrix GPIOs, transform, UART, display.
+"""The firmware devicetree facts that must agree with the PCB: matrix GPIOs, transform, UART, display,
+the length of the LED chain, and the rev C knobs (alps,ec11 nodes and the zmk,keymap-sensors list).
 
     source(dts)       a committed board .dts with its quoted #includes inlined (later nodes win)
     compiled(dts)     a built build/fw/<artifact>/zephyr/zephyr.dts (what the firmware really has)
@@ -13,8 +14,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 GPIO_FLAGS = {"GPIO_ACTIVE_HIGH": 0x0, "GPIO_ACTIVE_LOW": 0x1, "GPIO_PULL_UP": 0x10, "GPIO_PULL_DOWN": 0x20}
+PULL_UP = GPIO_FLAGS["GPIO_PULL_UP"]
 PULL_DOWN = GPIO_FLAGS["GPIO_PULL_DOWN"]
 ACTIVE_LOW = GPIO_FLAGS["GPIO_ACTIVE_LOW"]
+OKAY = '"okay"'                # a node without a status property is enabled
 
 # Zephyr RP2XXX_PINMUX(pin, func) = pin << 5 | func (dt-bindings/pinctrl/rpi-pico-pinctrl-common.h)
 PINMUX_PIN_POS, PINMUX_FUNC_MASK = 5, 0x1F
@@ -31,6 +34,7 @@ RC_ROW_SHIFT, RC_COL_MASK = 8, 0xFF
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 INCLUDE = re.compile(r'^#include\s+"([^"]+)"', re.M)
 GPIO_CELL = re.compile(r"<\s*&gpio0\s+(\w+)\s*([^>]*)>")
+PHANDLE = re.compile(r"&(\w+)")                # node labels of a phandle list: <&left_encoder &right_encoder>
 
 
 def rp2040_uart(gpio: int) -> tuple[int, str]:
@@ -46,6 +50,16 @@ class Gpio:
 
 
 @dataclass(frozen=True)
+class Knob:
+    """One alps,ec11 node of the zmk,keymap-sensors list. Both halves define both knobs."""
+    label: str           # devicetree label of the node
+    a: Gpio              # a-gpios
+    b: Gpio              # b-gpios
+    steps: int
+    enabled: bool        # status "okay": the knob this half reads
+
+
+@dataclass(frozen=True)
 class FwPins:
     rows: tuple[Gpio, ...]
     cols: tuple[Gpio, ...]
@@ -55,6 +69,9 @@ class FwPins:
     uart_input: frozenset[int]               # UART pins with input-enable
     spi: dict[str, Gpio]                     # clk / mosi / miso / cs of the PIO1 display SPI
     pio1: frozenset[int]                     # GPIOs muxed to PIO1
+    knobs: tuple[Knob, ...]                  # in zmk,keymap-sensors order: the index a sensor-binding gets
+    triggers_per_rotation: int               # of the zmk,keymap-sensors node
+    chain_length: int                        # LEDs the led_strip node drives
 
 
 def _flatten(path: Path) -> str:
@@ -119,10 +136,17 @@ def _groups(block: str) -> list[tuple[list[tuple[int, str]], bool]]:
     return out
 
 
+def _knob(text: str, label: str) -> Knob:
+    """The alps,ec11 node with this label. A half's .dts enables its own knob by an override block."""
+    node = _blocks(text, label)
+    return Knob(label, _gpios(_prop(node, "a-gpios"))[0], _gpios(_prop(node, "b-gpios"))[0],
+                _int(_prop(node, "steps")), _prop(node, "status", OKAY) == OKAY)
+
+
 def parse(text: str) -> FwPins:
     text = COMMENT.sub("", text)
     kscan, transform = _blocks(text, "kscan0"), _blocks(text, "default_transform")
-    spi = _blocks(text, "nice_view_spi")
+    spi, sensors = _blocks(text, "nice_view_spi"), _blocks(text, "sensors")
     cells = _prop(transform, "map")
     rc = [(int(r), int(c)) for r, c in re.findall(r"RC\(\s*(\d+)\s*,\s*(\d+)\s*\)", cells)] or \
         [(v >> RC_ROW_SHIFT, v & RC_COL_MASK) for v in map(_int, cells.strip(" <>").split())]
@@ -147,6 +171,9 @@ def parse(text: str) -> FwPins:
         spi={k: _gpios(_prop(spi, f"{k}-gpios"))[0] for k in ("clk", "mosi", "cs")}
         | {"miso": _gpios(_prop(spi, "miso-gpios", PIO_SPI_UNSET_PIN))[0]},
         pio1=frozenset(pio1),
+        knobs=tuple(_knob(text, label) for label in PHANDLE.findall(_prop(sensors, "sensors"))),
+        triggers_per_rotation=_int(_prop(sensors, "triggers-per-rotation")),
+        chain_length=_int(_prop(_blocks(text, "led_strip"), "chain-length")),
     )
 
 

@@ -7,11 +7,104 @@ to WS1-9). This page was re-checked on **2026-11-04** at `f4c95bb`, the last com
 docs. The gates block **ordering**, not the repository.
 
 > [!NOTE]
-> **Rev B** (per-key RGB, the display setback and the review fixes, [deviations REVB](deviations.md#revb-rev-b-per-key-rgb-display-setback-and-review-fixes-layout-pcb-firmware-case-docs)) changes
-> both boards and their order packages. Everything recorded below is **rev A's**. The rev B results
-> (integration tests, CI, the order packages, the boards and gates G1–G3) are recorded on this page
-> from the final routed boards; until then, nothing here is a rev B result. What only a built
-> rev B board can confirm is listed under [Not verified until a board is built](#not-verified-until-a-board-is-built).
+> **Rev B** (per-key RGB, the display setback and the review fixes, [deviations REVB](deviations.md#revb-rev-b-per-key-rgb-display-setback-and-review-fixes-layout-pcb-firmware-case-docs)) changed
+> both boards and their order packages. Its results (integration tests, CI, the order packages, the
+> boards and gates G1–G3), from the final routed boards, are in [Rev B results](#rev-b-results). The
+> sections from the [Summary](#summary) to [Review fixes](#review-fixes) are **rev A's** record.
+>
+> **Rev C** (a rotary encoder with push switch at thumb key T3, [deviations REVC](deviations.md#revc-rev-c-a-rotary-encoder-with-push-switch-at-thumb-key-t3-layout-pcb-firmware-case-docs))
+> changes both boards and their order packages again. Its local results, from the routed rev C
+> boards, are in [Rev C results](#rev-c-results); no CI has run for it. The rev B results stay
+> below as rev B's record.
+>
+> What only a built board can confirm is listed under
+> [Not verified until a board is built](#not-verified-until-a-board-is-built).
+
+## Rev C results
+
+**Passed locally on 2026-12-04. Nothing of rev C is committed, and no CI has run for it.** The gates
+below ran on the working tree of the branch `feat/revc-encoders`, in the pinned containers. Both
+boards were routed again in full. [REVC-12](deviations.md#revc-12-result-the-rev-c-boards-and-order-packages-local-runs-of-2026-12-04)
+has the route figures, the outcome of the review (row 11) and the places where the routed boards
+depart from the spec. Order only from a commit on which the `pcb` workflow is green.
+
+| # | Gate | Left | Right |
+|---|---|---|---|
+| 1 | `uv run pytest layout`; `uv run python -m layout.export --check` | 52 passed (rev B: 38); current | (same run) |
+| 2 | `just case-tests`; `just corners`; `just production-check` | 14 passed (rev B: 10); passed; 15 generated files match | (same run) |
+| 2 | `just model`: every case check, with `encoder_check()` | encoder 0.750 mm from the top shell, 1.900 mm from the tray, 0.525 mm from the spacer (limit 0.5 mm); a knob at the published limits 0.974 mm from the keycaps (limit 0.9 mm), 0.00 mm over the collar | the same |
+| 3 | `just fw-keymap-check`; `just fw-check-tests` | 3 layers x 74 bindings, 2 knob bindings; 25 passed (rev B: 12) | (same run) |
+| 3 | `just fw`, with `fw-check` on both core rows | 6 of 6 targets built; `EC11 knob on GP24/GP25` | (same run) |
+| 4 | `just pcb-sch-all`: ERC, `netcmp.py` against `design.py` | 0 errors, 12 passed | 0 errors, 12 passed |
+| 5 | `just pcb-finish <side>`: DRC violations / unconnected / parity | 0 / 0 / 0 | 0 / 0 / 0 |
+| 5 | `checks.py`, `netcmp.py --board` | 16 passed; 2 passed | 16 passed; 2 passed |
+| 5 | Track segments / vias | 3798 / 599 | 3614 / 542 |
+| 6 | From-scratch rebuild equals the board byte for byte (local run in a scratch copy) | identical | identical |
+| 7 | `just pcb-fab <side>`: `netcmp.py --board`, `cpl_check.py`, renders, STEP | 3 passed; 201 of 201 placed | 3 passed; 201 of 201 placed |
+| 8 | `just pcb-production <side>`: panel DRC, `jlc_check` | 0 / 0 / 0; 12 passed | 0 / 0 / 0; 12 passed |
+| 8 | `just pcb-production-check <side>`: the package rebuilt and compared | identical | identical |
+| 8 | `just pcb-cpl-images`: the placement proofs | 201 of 201 pass | 201 of 201 pass |
+| 8 | Stage P again after the review fixes (12:41), `just pcb-production-check`, `just pcb-cpl-images` | 201 of 201 on the panel and the bare board, 12 passed; identical; drawings unchanged. Only the JLC and PCBWay READMEs and the README in the order zip changed | the same |
+| 9 | `just fitcheck`: the rev C PCB STEP in the case, with the encoder envelope | 317 bodies, 0.0000 mm³ | 317 bodies, 0.0000 mm³ |
+| 10 | `pytest tests/integration layout/tests case/tests firmware/zmk/tests` | 333 passed, 67 subtests passed, 0 failed, 0 skipped (294 passed before the review fixes) | (same run) |
+| 11 | Review of the rev C change set (T-26): 8 reviewers, not of the hand-written docs; then `just pcb-sch-all` and `just pcb-drc <side>` after the fixes | 0 blocker, 0 major; 29 findings: 23 fixed, 1 accepted, 5 skipped. After the fixes: ERC 0, 12 passed; 0 / 0 / 0, 16 passed; board sha256 unchanged | one review for both halves; after the fixes, the same |
+| 12 | CI on a commit | not run: nothing is committed | not run |
+| 13 | Stock of all BOM lines (`just pcb-stock`) | open: run on the order day | open: run on the order day |
+
+The machined case parts did not change: the STEP files of both top shells, both trays and the leg,
+the hole table, `hardware.csv` and both plate DXFs are byte-identical to rev B's. Only the two
+spacer STLs changed. The rev B spacer fails `just model` on a rev C board (`spacer part is 0.000 mm
+from the encoder`). A firmware build without the EC11 trigger default fails `fw-check`.
+
+The order packages hold 201 placements per half, 145 of them on the bottom (rev B: 148), and 28 BOM
+lines with 27 LCSC numbers. Each half fits 56 parts on the top, `ENC135` among them, a hand-soldered
+through-hole part like J3. `just pcb-cpl-images` drew 20 placement proofs, one more than rev B: the
+new one is the encoder's ([ordering-jlcpcb.md](ordering-jlcpcb.md#placement-preview-checklist)).
+
+The 333 tests are 242 integration tests (rev B: 112), 52 layout, 14 case and 25 firmware tests;
+the firmware tests also run 67 subtests. New in `tests/integration`: `test_encoder_board.py` (the
+encoder's nets, pull-ups, pose, hole pattern and diode on the committed boards); in `test_pins.py`
+the knob tests `test_firmware_knob_phases_are_crossed`, `test_each_half_reads_only_its_own_knob`,
+`test_firmware_knob_counts_fit_the_part` and `test_knob_turn_reaches_the_firmware_the_right_way_round`;
+`test_led_chain_follows_the_layout` in `test_datasheet_pins.py`; and in `test_stock.py`
+`test_encoder_is_assembled`, `test_design_part_counts`, `test_committed_board_part_counts` and
+`test_order_package_lists_exactly_the_fitted_parts`.
+
+The review (row 11) added 39 tests, and one check to an existing test:
+
+- `tests/integration/test_netcmp_encoder.py`, 22 tests:
+  `test_encoder_gate_passes_the_exported_netlist`, and `test_encoder_gate_reports`, which feeds
+  the encoder gate of `netcmp.py` 10 wrong netlists per half;
+- in `test_stock.py`, `test_order_package_places_the_encoder_of_its_half` (`ENC135` of this half
+  in all four placement tables) and `test_order_zip_holds_the_files_beside_it`;
+- in `test_pins.py`, `test_firmware_lights_every_led_of_the_board`: the chain length of 4 source
+  and 6 compiled devicetrees against the layout's and the board's 36 LEDs;
+- in `test_encoder_board.py`, now 25 tests: the check of the lug slot orientation in
+  `test_holes_take_the_part_and_suit_the_fab` (each slot's long side square to the line from the
+  shaft axis to its lug, within 0.1°), its self-check
+  `test_slot_check_rejects_slots_turned_a_quarter_round`, and
+  `test_signal_drill_and_lug_slot_take_the_part_and_suit_the_fab`, which holds the test's own
+  constants to the Alps drawing and JLC's slot rule;
+- `firmware/zmk/tests/test_worxboard2_mirror.py`: the `worxboard2` copy keeps the RP2040 board's
+  knob and LED chain settings.
+
+**Not verified yet for rev C.** The tasks are in [PLANS.md](../PLANS.md#phase-6-rev-c-rotary-encoders-at-thumb-key-t3-owner-request-december-2026):
+
+- CI on a commit: the `pcb` workflow with its `rebuild` and `production` jobs, and the firmware,
+  case and layout workflows. Nothing of rev C is committed.
+- The render check: `just pcb-render-check` compares the renders with the committed ones, so it can
+  pass only after the rev C renders are committed.
+- The owner's answer to the defaults D-5 to D-19 and to the departures in REVC-12, the accepted
+  left flash GND path among them (T-30).
+- JLC's answers at file confirmation (REVC-11), and the stock of every BOM line on the order day,
+  now with C470754 (3 839 on 2026-12-04).
+- The second source C370970: `cpl_check.py` placed its JLC footprint with the same correction row
+  on a scratch board that carries the vendored footprint. The fab review's BOM-swap mutation also
+  passed 201 of 201 on copies of both routed rev C boards. No committed gate checks it, and
+  `jlc_check` rejects a C370970 BOM.
+
+What only a built board can confirm is listed under
+[Not verified until a board is built](#not-verified-until-a-board-is-built).
 
 ## Rev B results
 
@@ -57,7 +150,8 @@ page are unchanged.
 
 ## Summary
 
-Rev A's results of 2026-11-04. Rev B's are in [Rev B results](#rev-b-results).
+Rev A's results of 2026-11-04. Rev B's are in [Rev B results](#rev-b-results), and rev C's local
+results are in [Rev C results](#rev-c-results).
 
 | Check | Result |
 |---|---|
@@ -91,8 +185,10 @@ just model corners fitcheck                # case checks, JLCCNC corner rule, fi
 targets, and every built `build/fw/<artifact>/zephyr/zephyr.dts`), the PCB (the committed boards,
 and the netlists `just pcb-sch` exports) and `layout/pins.py`:
 
-- **Every switch reaches its keymap slot.** The chain is checked for each of the 37 keys per half:
-  1. the socket's COL net and the diode cathode's ROW net;
+- **Every switch reaches its keymap slot.** The chain is checked for each of the 37 key positions
+  per half:
+  1. the COL net of the switch part (the socket, or the encoder's push switch at thumb key T3) and
+     the diode cathode's ROW net;
   2. the RP2040 GPIO on each net;
   3. the firmware row and column for those GPIOs, plus `col-offset`;
   4. the transform position of that (row, col), and the key `layout.json` puts there.
@@ -371,7 +467,9 @@ host (BOARD-2), and `prune.py` leaves no unlocked dangling copper (BOARD-4, BOAR
 
 ## Open items that block ordering
 
-For rev B: one gate of [Rev B results](#rev-b-results), the stock of every BOM line, which can only
+For rev C: every line under "Not verified yet for rev C" in [Rev C results](#rev-c-results); the
+stock of every BOM line among them runs on the order day. For rev B: one gate of
+[Rev B results](#rev-b-results), the stock of every BOM line, which can only
 be checked on the order day. For rev A: none. The five items WS5 listed are done:
 
 | # | Gate | Item | Done in |
@@ -402,21 +500,21 @@ Nothing below blocks the order. Each item can only be confirmed on the first ass
 Rev B adds these ([deviations REVB-1 and REVB-2](deviations.md#revb-rev-b-per-key-rgb-display-setback-and-review-fixes-layout-pcb-firmware-case-docs),
 [electrical.md](electrical.md#per-key-rgb-rev-b), [firmware.md](firmware.md#known-issues)):
 
-- **LED assembly.** That the fab places all 37 reverse-mount SK6812MINI-E per half in their cutouts,
+- **LED assembly.** That the fab places all 36 reverse-mount SK6812MINI-E per half (37 on rev B) in their cutouts,
   flat and on their pads: `cpl_check.py` accepts 55 % of each terminal on its pad for this part, not
   the usual 75 %, because JLC's leads start over the cutout. Whether the fab's viewer shows the
   bottom-side LEDs as the placement file means them: check them in the placement preview.
 - **LED chain.** That every LED lights, in chain order (row 0 inward, row 1 outward, row 2 inward,
-  C6R2, row 3 outward, row 4 inward, then the thumbs T5, T4, T3, T2, T0, T1), in the right colour
-  order (GRB).
+  C6R2, row 3 outward, row 4 inward, then the thumbs T5, T4, T2, T0, T1; rev B had T3 after T4), in
+  the right colour order (GRB).
 - **VLED switch and limit.** That U6 keeps VLED off until the firmware drives GP23, switches it with
-  the underglow toggle, and limits a short or the inrush into the 37 × 100 nF and
+  the underglow toggle, and limits a short or the inrush into the 36 × 100 nF and
   C20 to about 0.45 A (±25 %), as R14 15k sets it.
 - **U7 waveform.** That GP22's 800 kHz signal (T0H 375 ns, T1H 750 ns) reaches LED101 with clean
   edges through U7 at the VLED level and R16's 470 Ω, on USB (VSYS about 4.6 V) and over the cable
   (about 4.4 V).
 - **Brightness and current.** The real current per half at the 8 % cap, at full white and with the
-  LEDs dark (estimated at about 107–129 mA plus 22 mA and ~30 mA of logic), against the two 500 mA F1 in series to the right half and
+  LEDs dark (estimated at about 104–125 mA plus 22 mA and ~30 mA of logic with rev C's 36 LEDs), against the two 500 mA F1 in series to the right half and
   the left port's 500 mA for both halves; and that the cap holds in every effect.
 - **RGB over the split.** That a press on the left half sets the right half, and that one or two
   presses of the toggle bring the halves back in step if they ever disagree.
@@ -429,3 +527,26 @@ Rev B adds these ([deviations REVB-1 and REVB-2](deviations.md#revb-rev-b-per-ke
   about 0.2–0.3 mm short of the key well). Check it on the 3D-printed test top.
 - **Plug-in capacitance.** That the hosts you use accept about 40 µF on VSYS at plug-in (both
   halves together, above USB's nominal 10 µF); almost every host does (REVB-3).
+
+Rev C adds these ([deviations REVC](deviations.md#revc-rev-c-a-rotary-encoder-with-push-switch-at-thumb-key-t3-layout-pcb-firmware-case-docs),
+[firmware.md](firmware.md#knobs)):
+
+- **Encoder assembly.** That JLC fits the Alps EC11E15244B2 at thumb key T3 as ordered: all seven
+  joints soldered (five pins and two lugs), the body flat on the board, no solder bridge to D135
+  between the lugs, and no washing. Whether JLC uses an iron or a wave for it, and whether it can
+  handle and pack a part 24.5 mm high, is JLC's answer at file confirmation (REVC-11).
+- **Knob levels.** That both phases read as clean logic levels with their 10 kΩ pull-ups: near
+  3.3 V open, and under 0.8 V closed. The contacts carry 0.37–0.40 mA on a phase and 36–58 µA in
+  the push switch, below the Alps minimum ratings of 1 mA and 500 µA (REVC-7).
+- **Knobs in firmware.** That clockwise is volume up on the left knob and Page Down on the right
+  one, with one action per detent and none at rest. That a press types `END` or `PGDN` and nothing
+  else. That the right knob works through the split link. How many steps a fast spin loses: the
+  driver does not debounce, and the board has no filter.
+- **Knob fit.** That the spacer and the top shell go down over the soldered encoder, that the lugs
+  seat in their round-ended slots, and that a knob within the limits of the
+  [shopping list](shopping-list.md#encoder-knobs) can be pressed to the click without touching the
+  case, the encoder's collar or a keycap (REVC-4, REVC-9).
+- **ESD at the knob.** The lugs are on GND, and the terminals are isolated from the shaft and the
+  frame. Whether the metal shaft touches the frame is not in the Alps data, so whether a discharge
+  into the knob lands on GND is open. Whether one resets the RP2040 or the split link is untested.
+  Bring-up checks only the continuity from the lugs to GND, and records the shaft's.

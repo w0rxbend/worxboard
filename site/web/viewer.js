@@ -10,7 +10,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { lay } from "./data.js";
+import { switchKeys } from "./data.js";
 import { EFFECTS, FINISHES, LAYERS, PAIR_DX, PAIR_GAP, buildModel, clip, explodeTravel, hasCase, hasRole, highlight } from "./model.js";
 
 const $ = (id) => document.getElementById(id);
@@ -268,7 +268,7 @@ function hud() {
   const shown = [...model.halves.values()].filter((h) => h.visible).length;
   $("hud").textContent =
     `${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} mm\n` +
-    `${shown * lay.sides.left.keys.length} keys, ${hasCase ? `${FINISHES[state.finish].name.toLowerCase()} case` : "case not in this build"}`;
+    `${shown * switchKeys("left").length} keys, ${hasCase ? `${FINISHES[state.finish].name.toLowerCase()} case` : "case not in this build"}`;
 }
 
 /** Width of the explore stage the panel leaves free, px. */

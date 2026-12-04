@@ -5,11 +5,11 @@ The resume point for the production-readiness workflow ([`GOALS.md`](GOALS.md),
 
 ## Current state
 
-- **Phase:** 3, order (owner gates). Phases 1 and 2 are done.
-- **Level:** L1 desk-verified once CI is green on the release commit. Next: L2, order-ready.
-- **Next task:** T-12 on the order day (owner): `just pcb-stock left 5` / `right 5`, the quote, and the placement preview. The agent can prepare T-12's one-page checklist in `docs/ordering-jlcpcb.md` first.
-- **Board revision:** rev B, re-routed for the crystal swap (REVB-10), released as the pre-release `v0.3.0-revB`. Not built. `v0.2.0-revB` is the routing before the swap.
-- **Last verified commit:** `b2a87ee` (the merged stack): CI green, both boards rebuilt from scratch byte for byte, 192 tests passed.
+- **Phase:** 6, rev C (owner request, December 2026): rotary encoders at thumb key T3. Done locally on 2026-12-04: layout, case and firmware (T-19 to T-21), both boards re-routed (T-22), both order packages (T-23), the integration tests (T-24), the docs and site (T-25), the review of the change set and of the hand-written docs, with their fixes (T-26), and the `worxboard2` gate (T-29). Phase 3, the order, waits for rev C. Phases 1 and 2 are done.
+- **Level:** rev C is below L1: the owner's answers (T-30) are open, PR-22 is accepted by the agent and not yet by the owner, nothing is committed, and no CI has run for it. Rev B (`v0.3.0-revB`) is below L1 too: CI is green on its release commit `c41549c`, but PR-01 and PR-02 stay open until T-12.
+- **Next task:** for the owner, T-30 (see "Waiting on owner"). Agent task still open: T-28 (PR-20). After that T-12 on the order day (owner): `just pcb-stock left 5` / `right 5`, the quote, and the placement preview.
+- **Board revision:** rev C in the working tree of `feat/revc-encoders`: routed, not committed, not built. Board sha256: left `f4bfd476bcc5e599…`, right `1a1b95df2c5f3bc6…` (deviation REVC-12). The last release is rev B, the pre-release `v0.3.0-revB` (re-routed for the crystal swap, REVB-10; not built). `v0.2.0-revB` is the routing before the swap.
+- **Last verified commit:** `b2a87ee` (the merged stack, rev B): CI green, both boards rebuilt from scratch byte for byte, 192 tests passed. Nothing of rev C is committed.
 
 ## Open findings
 
@@ -19,7 +19,7 @@ The resume point for the production-readiness workflow ([`GOALS.md`](GOALS.md),
 | PR-02 | MAJOR | open until file confirmation: T-08 put the question in the JLC remark; JLC's answer closes it (T-12) |
 | PR-03 | MAJOR | fixed: T-01 (`prod/T-01`) |
 | PR-04 | VERIFY | fixed in design: T-09 (`prod/T-09`) swapped Y1 to C20625731 with 15 pF caps. Bring-up step 2.7 confirms it |
-| PR-05, -06, -07, -14, -16 | MINOR / COSMETIC | deferred to rev C: D-3 = no batch, because D-1 keeps the copper |
+| PR-05, -06, -07, -14, -16 | MINOR / COSMETIC | still deferred: D-3 = no batch, because D-1 keeps the copper. The rev C of Phase 6 does not take them either (D-8, one change per re-route). They are T-27 |
 | PR-09 | VERIFY | fixed: T-02 (`prod/T-02`). How much light reaches the cap through the slot is a T-14 bring-up check |
 | PR-18 | VERIFY | open: the JLC remark asks for the cutter (T-08); JLCCNC's switch-hole corners stay for T-12 |
 | PR-08, -19 | VERIFY | open: T-13, T-14 |
@@ -29,6 +29,9 @@ The resume point for the production-readiness workflow ([`GOALS.md`](GOALS.md),
 | PR-15 | MINOR | fixed: T-03 (`prod/T-03`) |
 | PR-13, PR-17 | MINOR / COSMETIC | accepted: documented hot-plug rule; intended pin-in-paste mismatch |
 | PR-R1 | — | rejected: the datasheet keeps the current WS2812 waveform; T-04 put the window in the DTS comment and in `fw-check` |
+| PR-20 | MINOR | open: the case drawing PDFs are not byte-deterministic (T-28). `production-check` passes on the rendered drawings |
+| PR-21 | MINOR | fixed: `firmware/zmk/tests/test_worxboard2_mirror.py` (T-29, a review fix of 2026-12-04, not committed) |
+| PR-22 | MINOR | accepted for rev C by the agent, open for the owner (T-30): on the left board C5 to U2 pin 4 is 24.4 mm of GND copper (rev B 15.1 mm, gate 30 mm). The fix re-routes both halves (deviation REVC-12) |
 
 ## Crystal candidates (T-07, for D-2)
 
@@ -59,9 +62,38 @@ hardware design guide's minimal design, and add JLC's footprint record of the pa
 - D-3 = no batch. The copper fixes wait for rev C, since D-1 keeps the copper.
 - D-4 = keep `RGB_TOG` (revised 2026-11-28, after PR-10 was withdrawn). Suspend stays as it is, with a doc note.
 
+## Rev C defaults (2026-12-04, not confirmed)
+
+The owner asked for rotary encoders in place of the End and PgDn keys. D-5 to D-19 in
+[`PLANS.md`](PLANS.md#rev-c-defaults-d-5-to-d-19-chosen-by-the-agent-not-yet-confirmed) are the
+agent's defaults for that request. **The owner has answered none of them.** Rev C is built on them
+until the owner revises one.
+
 ## Waiting on owner
 
-Nothing.
+1. **Review the rev C defaults D-5 to D-19** (T-30). The ones marked "seed" re-route both boards
+   when they change: the part, the pins, the footprint, the pose, the pull-ups, the T3 diode. Also
+   accept or reject the departures of the routed boards in
+   [REVC-12](docs/deviations.md#revc-12-result-the-rev-c-boards-and-order-packages-local-runs-of-2026-12-04):
+   R17 / R18 at 6.6–6.8 mm from U1's pins, the vias and phase tracks under the encoder body (they
+   need tented vias), and the left `ENC_A` crossing `ROW4` on In2 (about 17 mV). A fourth one came
+   from the review, and the agent accepted it for rev C (PR-22): on the left board the re-route
+   dropped the GND via beside the flash U2 pin 4 and the locked GND tie at C5, so C5 reaches U2
+   pin 4 over 24.4 mm of GND copper (rev B 15.1 mm; right half 19.1 mm; gate 30 mm). To undo it,
+   lock two GND vias in `route_critical.py`, re-route both halves (about 50 min) and rebuild the
+   order files.
+2. **Commit, push, PR and CI.** Nothing of rev C is committed, and no CI has run for rev C. Every
+   result in this file and in `docs/verification.md` is from local runs. The new files are untracked
+   (`docs/images/cpl-enc135-rotary-encoder.svg` among them) and need a `git add`; `pcb/production`
+   needs `git add -f`. `just pcb-render-check` can pass only after the renders are committed.
+3. **The release.** Version 0.4.0 and the tag `v0.4.0-revC` only on the owner's word (D-7).
+4. **JLC, at file confirmation** (T-12, REVC-11): does JLC solder the encoder with an iron or on a
+   wave; can it handle and pack a part 24.5 mm high; it must not wash the boards.
+5. **The knobs.** Buy two that meet the limits in
+   [`docs/shopping-list.md`](docs/shopping-list.md#encoder-knobs): 6 mm D shaft, at most 18 mm wide,
+   bottom at least 13.5 mm above the PCB.
+6. **Bring-up, on the first boards** (T-14, [`docs/bringup.md`](docs/bringup.md)): the direction of
+   both knobs, one action per detent, and the click.
 
 ## Log
 
@@ -105,3 +137,41 @@ Nothing.
 - 2026-11-28. PRs #3–#11 merged into `main`, all CI green, the from-scratch `rebuild` included
   (run 46086387269). Released as `v0.3.0-revB` (owner's choice: the revision letter stays B,
   since no rev B board was ever ordered).
+- 2026-12-04. Rev C started at the owner's request: rotary encoders in place of the End and PgDn
+  keys, thumb key T3 of both halves. It runs in one working tree on `feat/revc-encoders` (from
+  `c41549c`), not as one PR per task. Nothing is committed and no CI has run. D-5 to D-19 are the
+  agent's defaults; the owner has not confirmed them. A design review before routing changed three
+  of them: the lug slots (D-14), the pull-ups (D-9) and the T3 diode position (D-19, new). Done
+  locally: T-19 layout (`pytest layout` 52 passed, `layout.export --check` clean), T-20 case
+  (`case-tests` 14 passed, `just model`, `corners`, `production-check`; the fit check has only read
+  the rev B board STEPs so far), T-21 firmware (6 of 6 rows build, `fw-check` on both core rows, 24
+  gate tests). Open: T-22 (both boards are being re-routed), T-23 order packages, T-24 integration
+  tests, T-25 docs and site (the hand-written docs are written; the generated docs and every number
+  that depends on the boards wait), T-26 review. New findings PR-20 and PR-21. The deferred
+  findings PR-05, -06, -07, -14 and -16 are not in rev C (D-8, T-27).
+- 2026-12-04. T-22, T-23 and T-24 done locally. Both boards re-routed in full with the rev B seeds
+  (right 1107 s, left 1743 s): ERC 0, `netcmp.py` 12 passed, DRC 0 / 0 / 0, `checks.py` 16 passed,
+  and a from-scratch rebuild in a scratch copy wrote the same boards. 56 parts on the top and 145 on the bottom per
+  half (rev B 53 / 148). Order packages: `cpl_check` 201 of 201, `jlc_check` 12 passed, the
+  plated-slot rule of `jlc_check.py facts` passed in stage P, `just pcb-production-check` with no
+  difference, 20 placement drawings. `just fitcheck` on the rev C STEPs: 317 bodies, 0.0000 mm³.
+  Tests: 294 passed (204 integration, 52 layout, 14 case, 24 firmware). Deviation REVC-12 records
+  the results and three departures for the owner. The docs carry the results; the viewer images
+  show rev C. Nothing is committed, no CI has run, and the review (T-26) is next.
+- 2026-12-04. T-26, all but the hand-written docs, done locally: eight fresh-context reviewers
+  found no BLOCKER and no MAJOR. Of 29 findings, 23 are fixed, 1 is accepted (PR-22, the left
+  flash GND path) and 5 are skipped with a reason; deviation REVC-12 gives each outcome. The fixes
+  closed PR-21 (T-29) and changed no board: both sha256 unchanged, `just pcb-sch-all` ERC 0 and
+  12 passed, `just pcb-drc` 0 / 0 / 0 and 16 passed per half. Stage P again: `cpl_check` 201 of
+  201, `jlc_check` 12 passed, `just pcb-production-check` with no difference; only the order
+  READMEs changed (Board cleaning rows, the `cpl_check` note for the encoder pins). Tests: 333 and
+  67 subtests passed (242 integration, 52 layout, 14 case, 25 firmware). `just model` passes with
+  the knob limits gated. `just docs-check` passes. Nothing is committed and no CI has run.
+- 2026-12-04. T-26 and T-25 done locally. Two fresh-context reviewers read the hand-written docs
+  (orders and records, builder guides): 21 findings, 3 major, 11 minor and 7 nit, each with an
+  outcome: 19 fixed in the docs, and 2 generator texts fixed: `package.py` called 31 main-block LED
+  caps thumb parts in the order README, and `cpl_svg.py` now labels the encoder's pins A C B D E as
+  checked by position only in its drawing. The README now keeps PR-02 open for rev B,
+  as this file does, gives the case model's 348 g per half, and asks for firmware from the commit
+  the boards were ordered from, as bring-up step 3.1 does. `just docs-check` is clean and
+  `just site` exited 0. Nothing is committed and no CI has run.

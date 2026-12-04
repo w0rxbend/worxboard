@@ -16,6 +16,7 @@ THUMB_O = (34.69894, 143.2687)          # T0 centre
 FORMULA_TOL = 0.003                     # formula vs original PCB (mm)
 STAB_OFFSET = 11.938                    # MX 2u stabiliser NPTHs, along the long axis
 STAB_HOLES = (3.05, 4.0)                # wire / housing NPTH diameters
+ENCODER = "T3"                          # rev C: rotary encoder in place of the MX switch (layout/encoder.py)
 
 U, V = local_axes(THUMB_ANGLE)          # along thumb rows / columns
 
@@ -36,7 +37,7 @@ _THUMBS = [
 ]
 
 THUMB_GRID = {i: uv for i, uv, *_ in _THUMBS}
-THUMB_KEYS = [Key(i, x, y, THUMB_ANGLE, w, h, r, c, ll, lr)
+THUMB_KEYS = [Key(i, x, y, THUMB_ANGLE, w, h, r, c, ll, lr, encoder=i == ENCODER)
               for i, _, (x, y), w, h, r, c, ll, lr in _THUMBS]
 for _k in THUMB_KEYS:
     _fx, _fy = thumb_pt(*THUMB_GRID[_k.id])

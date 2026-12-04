@@ -6,3 +6,6 @@ const get = (f) => fetch(f).then((r) => {
 });
 
 export const [manifest, lay] = await Promise.all([get("manifest.json"), get("layout.json")]);
+
+/** The keys of one half that take an MX switch and a keycap: every key position but the encoder keys. */
+export const switchKeys = (side) => lay.sides[side].keys.filter((k) => !k.encoder);

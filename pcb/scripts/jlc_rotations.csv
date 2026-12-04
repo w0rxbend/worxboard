@@ -6,3 +6,4 @@
 "^Connector_Audio:Jack_3\.5mm_PJ320D_Horizontal$",".*",0.776,0,90
 "^worxboard:SW_MX_Hotswap_Kailh$",".*",0.635,3.81,180
 "^worxboard:PinSocket_1x05_P2\.54mm_Vertical_H5\.0mm$",".*",0,5.08,270
+"^worxboard:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm$",".*",7.25,2.5,270

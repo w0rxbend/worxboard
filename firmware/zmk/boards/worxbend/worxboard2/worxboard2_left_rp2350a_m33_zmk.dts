@@ -5,3 +5,7 @@
     model = "worxboard left";
     compatible = "worxbend,worxboard-left";
 };
+
+&left_encoder {
+    status = "okay";
+};

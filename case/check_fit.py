@@ -4,11 +4,12 @@
 For each half it loads the PCB STEP from WS2 (build/<side>/worxboard-<side>.step, board plus
 3D models) and requires 0 mm3 of interference with the top, bottom and spacer parts. The STEP has
 no body for J1 (USB-C), J2 (TRRS) or the hot-swap sockets (KiCad ships no model, deviations
-WS2c-2), nor for the nice!view module that plugs into J3, so the `layout` envelopes of those parts
-(STEP_GAPS; J3 + display is the socket, header and module up to the highest glass top, deviations
-ELEC-3 and CASE-1) are checked with it. Until the STEP exists it falls back to all the `layout`
-envelopes (board slab, the anchored top-side parts, the component zones and the bottom-side
-socket area), prints a warning and still fails on any interference.
+WS2c-2), nor for the nice!view module that plugs into J3, nor for the rotary encoder (rev C: its
+footprint carries no 3D model), so the `layout` envelopes of those parts (STEP_GAPS; J3 + display
+is the socket, header and module up to the highest glass top, deviations ELEC-3 and CASE-1; the
+encoder is the case model's encoder_parts) are checked with it. Until the STEP exists it falls
+back to all the `layout` envelopes (board slab, the anchored top-side parts, the component zones
+and the bottom-side socket area), prints a warning and still fails on any interference.
 
 Usage: check_fit.py <exports_dir> [side ...]      (run worxboard_case.py first)
 """
@@ -39,7 +40,7 @@ NV_VCUT = 0.2                     # the module's V-cut may add this to its 36 mm
 BOTTOM_H = 1.8           # hot-swap sockets and diodes on B.Cu
 BOTTOM_CLEAR = 0.3       # bottom envelope kept off the support posts
 # Layout envelopes checked together with the STEP: parts it has no body for (deviations REVIEW-FIX-4)
-STEP_GAPS = ("J1", "J2", "J3 + display", "bottom-side parts")
+STEP_GAPS = ("J1", "J2", "J3 + display", "bottom-side parts", "encoder")
 KEEPOUT_MARGIN = 0.05    # envelopes kept off the bosses / webs (polygon chords vs true circles)
 
 
@@ -81,6 +82,7 @@ def layout_envelopes(side: str) -> dict[str, list[Solid]]:
     for ref, h in PART_H.items():
         env[ref] = _slab(box(*L.part_rect(side, ref)), z1, z1 + h)
     env["J3 + display"] = display_envelope(side)
+    env["encoder"] = list(E.encoder_parts(side).values())
     bosses = unary_union([Point(p).buffer(E.boss_radius(side, *p) + KEEPOUT_MARGIN, quad_segs=32)
                           for p in L.holes(side)])
     env["component zones"] = _slab(E.zones_poly(side).difference(bosses.union(web_keepouts(side))), z1, z1 + ZONE_H)

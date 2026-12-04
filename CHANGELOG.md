@@ -1,10 +1,123 @@
 # Changelog
 
 This project uses [Semantic Versioning](https://semver.org/). Hardware releases are tagged with the
-board revision, `v<version>-rev<X>` (rev B is the current design), and publish gerbers, BOM/CPL, UF2
-firmware and case files.
+board revision, `v<version>-rev<X>` (rev B is the last released design; rev C is under
+"Unreleased" below), and publish gerbers, BOM/CPL, UF2 firmware and case files.
 
 ## [Unreleased]
+
+Rev C, at the owner's request (December 2026): a rotary encoder with push switch at thumb key T3 of
+both halves, in place of the End and PgDn switches
+([deviations REVC-1 to REVC-12](docs/deviations.md#revc-rev-c-a-rotary-encoder-with-push-switch-at-thumb-key-t3-layout-pcb-firmware-case-docs)).
+The part, the pins, the pose, the pull-ups and the knob functions are defaults that the owner has
+not confirmed yet ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19). Its gates passed locally on
+2026-12-04 ([verification.md](docs/verification.md#rev-c-results)). It is not committed, no CI has
+run for it, and it is not built.
+
+### Added
+
+- **Rotary encoders** (REVC-1, REVC-2): an Alps Alpine EC11E15244B2 with push switch (LCSC C470754;
+  second source EC11E15244G1, C370970) stands on the PCB top side at thumb key T3 of each half.
+  JLCPCB fits it as `ENC135`; the builder adds a knob. A press is still the T3 key (`END` on the
+  left, `PGDN` on the right). The keyboard has 74 key positions, 72 switches and 2 encoders.
+- Firmware (REVC-10, [firmware.md](docs/firmware.md#knobs)): the left knob turns the volume up and
+  down, the right knob pages down and up, on every layer. Both boards define the two `alps,ec11`
+  nodes (60 steps, 30 triggers per turn, one action per detent) and default the EC11 interrupt
+  trigger. `just fw-check` fails a build whose knob has no trigger, the wrong pins or step counts,
+  or the other half's node; `just fw-keymap-check` checks the two knob bindings.
+- `layout/encoder.py`: the footprint pose and the part envelope of the encoder, for the PCB
+  placement, the case model and the tests. `Key.encoder` marks the encoder key, and `layout.json`
+  carries `"encoder": true` for it.
+- PCB library: `worxboard:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm`, a generated copy of
+  KiCad's stock footprint with 1.1 mm signal drills, 3.0 × 1.5 mm lug slots, a cross-shaped
+  courtyard and no 3D model (REVC-4).
+- Two 10 kΩ pull-ups, R17 and R18, on the encoder phases (REVC-7).
+- Gates: `netcmp.py` and `checks.py` check the encoder's nets, pull-ups and pose and the T3 diode
+  (12 and 16 checks per half; rev B 11 and 15); `jlc_check.py` fails on a plated slot shorter than
+  twice its width; `encoder_check()` in `just model` and the fit check hold the case clear of the
+  encoder envelope.
+- Tests: `tests/integration/test_encoder_board.py` (the encoder's nets, pull-ups, pose, hole
+  pattern and diode on the boards); knob tests in `test_pins.py` (the crossed phases, each
+  half's own knob, the step counts, the turn direction from the board to the firmware); the LED
+  chain against the layout in `test_datasheet_pins.py`; the part counts of the design, the boards
+  and the order packages in `test_stock.py`; the encoder pose in `layout/tests/test_encoder.py` and
+  `case/tests/test_encoder.py`; the keymap gate in `firmware/zmk/tests/test_check_keymap.py`.
+  333 tests and 67 subtests pass (242 integration, 52 layout, 14 case, 25 firmware), the
+  review's included.
+- Gates from the review of the change set (T-26, REVC-12): `encoder_check()` holds the published
+  knob limits (`KNOB_LIMIT`, Ø18.0 and a bottom 13.5 mm above the PCB top); the PCB generators stop
+  with a named message on inconsistent input (an encoder footprint and a `layout.json` flag that
+  disagree, a missing or second switch part or diode at a key, a keyed part with no placement rule,
+  more than one encoder per half), and the zone gate exempts only the encoder footprint;
+  `cpl_check.py` prints an `INFO` line for the five encoder pins that have no lead shape in JLC's
+  record; `site/gen_docs.py` also stops when a board has a part that `design.py` dropped.
+- Tests from the review (39): `tests/integration/test_netcmp_encoder.py` (10 wrong netlists per
+  half for the encoder gate of `netcmp.py`); each order package placed for its own half and each
+  order zip equal to the files beside it (`test_stock.py`); the lug slot orientation and a
+  constants self-check (`test_encoder_board.py`, now 25 tests); the firmware's chain length against
+  the layout's and the board's LED count (`test_pins.py`); the `worxboard2` knob and LED chain
+  settings against `worxboard`'s (`firmware/zmk/tests/test_worxboard2_mirror.py`).
+- Placement proof `docs/images/cpl-enc135-rotary-encoder.svg`: JLC's footprint of C470754 over the
+  encoder pads, 2 placed, 2 pass.
+- Docs: the rev C section of `docs/deviations.md`; the knob steps of `docs/bringup.md`; the knob
+  limits in `docs/shopping-list.md`; the rev C decisions, tasks and findings PR-20 to PR-22 in
+  `PLANS.md`.
+
+### Changed
+
+- **Thumb key T3 has no hot-swap socket and no LED** (REVC-1). A half carries 36 sockets
+  (`SK135` is gone), 37 diodes and 36 LEDs with their capacitors; the fitted parts stay 201 per
+  half. The LED chain is LED101–LED136: T2 / T0 / T1 are now LED134 / LED135 / LED136, and the
+  firmware's `chain-length` is 36. Full white at the 8 % cap is about 104 mA per half (rev B: 107 mA).
+- **GP24 and GP25 are `ENC_A` and `ENC_B`** (REVC-8). The spare test pads TP6 and TP7 are gone; the
+  encoder's own pins are the probe points. Do not flash an image built for the Raspberry Pi Pico
+  board: it drives GP25.
+- **The T3 diode D135 sits on the key centre**, under the encoder, 4.0 mm from the encoder's lug
+  pads (REVC-6). Every other diode stays 8.5 mm below its switch centre.
+- **Plate spacer** (REVC-9): the opening at T3 is 16.0 × 15.0 mm. A spacer printed for rev B does
+  not fit a rev C board. The machined case parts and the plates do not change, so the case revision
+  stays A5.
+- **Both boards are re-routed** (REVC-12), with the rev B seeds: 3798 track segments and 599 vias on
+  the left, 3614 and 542 on the right; DRC 0 / 0 / 0, and a local rebuild from scratch writes the
+  same bytes. A half now fits 56 parts on the top and 145 on the bottom (rev B 53 / 148), and has
+  16 plated holes (rev B 9), 6 slots (4) and 36 LED cut-outs (37). R17 / R18 sit 6.6–6.8 mm pad to
+  pad from U1 pins 36 and 37.
+- **Order packages** (REVC-12): the JLC BOM has 28 lines and 27 LCSC numbers, with the `ENC135`
+  row (C470754); the CPL places it at 65° on the left and 295° on the right; 201 placements per
+  half, 145 on the bottom; the panel has 16 tabs. The PCBWay BOM has 27 lines (199 SMD, 2 THT:
+  ENC135 and J3), and its rule for `ENC135` is "no substitute: ask first". The JLC and PCBWay
+  remarks carry the Alps soldering limits for `ENC135`, no washing, and packing with partitions
+  (`package.py`, `pcbway.py`). The panel text says rev C.
+- **Order READMEs** (review fixes): the JLC PCBA table has the row "Board cleaning | **No**", and
+  the PCBWay assembly table "Board cleaning | **No**, if the form asks". The JLC README says that
+  `cpl_check.py` checks the five pins of `ENC135` by position only.
+- `jlc_footprints.py` sends the generic browser User-Agent of `mpn.py`, without the project name.
+- The microsite viewer reads the encoder envelope (`layout/encoder.py`) and the knob size (the case
+  model's `KNOB`) from `manifest.json`, with no hand copy in `model.js`. A site built without the
+  case module draws the encoders without knobs.
+- `docs/pinout.md` "Part positions" has a Side column. The line that called all of those parts
+  top-side parts is gone: 72 of the rows are on the bottom.
+- The PCB renders and the placement drawings of the sockets, LEDs and 0402 parts are redrawn from
+  the rev C boards. The two viewer images show rev C, with a knob at thumb key T3.
+- `layout.svg` shows a knob at T3 and says rev C. The microsite's viewer draws the encoder and a
+  stand-in knob there.
+
+### Known issues
+
+- Nothing of rev C is committed or built, and no CI has run for it. The knob direction, one action
+  per detent, the click and the right knob over the split link are checked in bring-up first
+  ([bringup.md](docs/bringup.md), [firmware.md](docs/firmware.md#known-issues)).
+- JLCPCB must confirm at file confirmation how it solders the encoder (iron or wave), that it can
+  handle and pack a part 24.5 mm high, and that it does not wash the boards (REVC-11).
+- The encoder contacts carry less than the Alps minimum currents (REVC-7).
+- The encoder has no 3D model: the PCB renders and the board STEP show bare pads at T3 (REVC-4).
+- The routed boards depart from the spec in three places, and one ground path is longer than in
+  rev B, for the owner's review (REVC-12): R17 / R18 are 6.6–6.8 mm from U1's pins, not beside
+  them; vias and phase tracks under the encoder body rely on the solder mask and tented vias; the
+  left `ENC_A` crosses `ROW4` on In2 for 3.2 mm (about 17 mV, estimated). The longer path is the
+  left board's flash GND path: C5 to U2 pin 4 is 24.4 mm of GND copper (rev B 15.1 mm, gate
+  30 mm). The review found it; it is accepted for rev C, and the owner may revise it. Its fix
+  re-routes both halves (PLANS.md PR-22).
 
 ## [0.3.0-revB] - 2026-11-28
 

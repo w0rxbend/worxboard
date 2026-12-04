@@ -1,16 +1,19 @@
-# worxboard rev B build guide
+# worxboard rev C build guide
 
 This guide follows the [Corne (crkbd) build guides](https://github.com/foostan/crkbd/tree/main/docs):
 check the parts, test the bare boards, then build up from the PCB. JLCPCB assembles **every** part
-on the PCB: the RP2040 and its support parts, the USB-C and TRRS connectors, the 37 hot-swap sockets,
-37 diodes and 37 RGB LEDs per half, and the display socket J3. **Nothing on the PCB needs soldering.** You
-solder only the displays' own header pins, then plug in the displays, the switches and the keycaps.
+on the PCB: the RP2040 and its support parts, the USB-C and TRRS connectors, the 36 hot-swap sockets,
+37 diodes and 36 RGB LEDs per half, the display socket J3 and the rotary encoder at thumb key T3.
+**Nothing on the PCB needs soldering.** You solder only the displays' own header pins, then plug in
+the displays, the switches, the keycaps and the two knobs.
 
 > [!IMPORTANT]
-> Rev B (rev A plus per-key RGB, the display setback and a four-layer board,
-> [deviations.md](deviations.md)) has **not been built yet**. Nothing has run on hardware; the gates
-> the boards, the firmware and the case passed are recorded in [verification.md](verification.md). Order the boards as [ordering-jlcpcb.md](ordering-jlcpcb.md) describes. Read
-> [electrical.md](electrical.md) once before you start.
+> Rev C (rev B plus a rotary encoder with push switch at thumb key T3 of each half, in place of the
+> End and PgDn switches, [deviations.md](deviations.md)) has **not been built yet**. Nothing has run
+> on hardware. Its boards and order packages passed their gates locally on 2026-12-04, before any
+> commit or CI run ([verification.md](verification.md#rev-c-results)). Order the boards as
+> [ordering-jlcpcb.md](ordering-jlcpcb.md) describes. Read [electrical.md](electrical.md) once before
+> you start.
 
 > [!WARNING]
 > - **Plug the host into the LEFT half.** The left half is the ZMK central. The right USB-C gives power
@@ -40,12 +43,13 @@ For one keyboard (both halves). The full list with specs, quantities and shops i
 
 | Part | Qty | Notes |
 |---|---|---|
-| worxboard-left PCB, JLC-assembled | 1 | RP2040, USB-C, TRRS jack, display socket J3, 37 hot-swap sockets and 37 diodes fitted |
+| worxboard-left PCB, JLC-assembled | 1 | RP2040, USB-C, TRRS jack, display socket J3, the rotary encoder, 36 hot-swap sockets, 37 diodes and 36 LEDs fitted |
 | worxboard-right PCB, JLC-assembled | 1 | the same circuit with the TRRS data lines crossed |
 | nice!view display (or an LS011B7DH03 breakout with the same pinout) | 2 | one per half, with the male header it ships with |
-| MX-compatible switches, 3- or 5-pin | 74 | 37 per half |
+| MX-compatible switches, 3- or 5-pin | 72 | 36 per half; thumb key T3 is the encoder and takes no switch |
 | 2u plate-mount stabilisers | 4 | thumb keys T4 and T5 on each half |
-| Keycaps | 74 | 58 × 1u, 8 × 1.5u (outer column), 4 × 1.5u mounted vertically (inner column), 4 × 2u (thumbs) |
+| Keycaps | 72 | 56 × 1u, 8 × 1.5u (outer column), 4 × 1.5u mounted vertically (inner column), 4 × 2u (thumbs) |
+| Encoder knobs | 2 | for a 6 mm D shaft, at most 18 mm wide, with the bottom at least 13.5 mm above the PCB ([shopping list](shopping-list.md#encoder-knobs)) |
 | Case: top shell and bottom tray per half; 6 tent legs; the TPU foot-cap tree. The plate spacers are optional and not in the first order | 1 set | [`case/production/`](../case/production/README.md), [case.md](case.md) |
 | M2.5 × 12 countersunk screws | 16 | 8 per half, in T1–T8 |
 | Rubber feet, Ø10 mm | 8 | 4 per half |
@@ -65,12 +69,13 @@ For one keyboard (both halves). The full list with specs, quantities and shops i
 
 ## 1. Check the assembled PCBs
 
-The boards arrive in their panel frames. Break each board out at its 14 mouse-bite tabs, bending
+The boards arrive in their panel frames. Break each board out at its 16 mouse-bite tabs, bending
 the frame gently away from the USB-C (J1) and TRRS (J2) connectors, which overhang the board edge.
 Then file or sand every tab nub **flush** with the edge: the case leaves only about 0.3 mm round the
 PCB.
 
-Lay out both boards and compare them with the KiCad renders of the committed boards:
+Lay out both boards and compare them with the KiCad renders of the committed boards. KiCad has no
+3D model of the encoder, so the renders show only its pads and outline at thumb key T3:
 
 | | Top | Bottom |
 |---|---|---|
@@ -82,21 +87,29 @@ Lay out both boards and compare them with the KiCad renders of the committed boa
   the polyfuse (F1) and solder jumper (JP1), the BOOT (SW1) and RESET (SW2) buttons, the test pads
   and the 1×5 display socket J3. The TRRS jack (J2), its ESD part (U5) and resistors sit in the bump
   on the inner edge.
-- The **bottom side** carries the 37 MX hot-swap sockets (SK101–SK137), their 37 diodes
-  (D101–D137) and, rev B, the 37 SK6812MINI-E LEDs (LED101–LED137) with their 100 nF caps
-  (C101–C137). Each socket's curved notch wraps the round switch-centre hole. Each LED sits in a
+- **The rotary encoder (`ENC135`, rev C)** stands on the top side at thumb key T3: the 1u thumb key
+  nearest to you, at the edge of the board (End on the left half, PgDn on the right). Its shaft
+  ends 24.5 mm above the board. Check that its body lies flat on the board and that the shaft is
+  square to it.
+- The **bottom side** carries the 36 MX hot-swap sockets (SK101–SK137 without SK135), the 37 diodes
+  (D101–D137) and the 36 SK6812MINI-E LEDs (LED101–LED136) with their 100 nF caps
+  (C101–C136). Each socket's curved notch wraps the round switch-centre hole. Each LED sits in a
   small rectangular cutout below its switch centre, its lens pointing up through the board; look
   through each cutout from the top and check that the LED is there, flat and not tilted.
-- Rev B adds, on the top side next to the regulator, the LED power switch U6 and the data buffer U7.
+- At thumb key T3 the bottom side shows the encoder's seven solder joints: a row of three pins, a
+  row of two pins and two wide lugs. The diode D135 sits between the two lugs. There is no socket
+  and no LED at this key.
+- Rev B added, on the top side next to the regulator, the LED power switch U6 and the data buffer U7.
 - The silkscreen next to the jack reads `DO NOT HOT-PLUG TRRS` and `HOST → LEFT`; next to JP1 it
-  reads `JP1: cut = split power`. The board label reads `worxboard L rev B` or `worxboard R rev B`.
+  reads `JP1: cut = split power`. The board label reads `worxboard L rev C` or `worxboard R rev C`.
 - Every part's position is in [pinout.md](pinout.md#part-positions). The left RP2040 is turned
   180° compared with the right one; that is intended (deviation WS2b-1).
 
 Look for solder bridges on the QFN and the USB-C pins with a loupe. Check that J1's four shell
 legs are soldered: each of the four slots beside the receptacle shows solder round its leg. The
 receptacle's signal pads alone do not hold it against plugging, so solder a bare leg before you go
-on. Check that every socket sits flat and that J3's five pins are soldered on the bottom side.
+on. Check that every socket sits flat, that J3's five pins are soldered on the bottom side, and that
+all seven joints of the encoder are soldered, with no solder between a lug and D135.
 
 ## 2. Flash and test the bare boards
 
@@ -104,14 +117,19 @@ Test each board on its own, before anything is fitted, so any fault is easy to r
 
 1. Plug a USB-C cable into the board. A new board with empty flash starts the RP2040 boot ROM
    by itself and a USB drive called **`RPI-RP2`** appears.
-2. Download the firmware: the `worxboard-firmware` artifact from the latest
-   [firmware workflow run](https://github.com/w0rxbend/worxboard/actions/workflows/firmware.yml), or a
-   release. Details are in [firmware.md](firmware.md).
+2. Download firmware built from the commit you ordered the boards from: the `worxboard-firmware`
+   artifact of a green
+   [firmware workflow run](https://github.com/w0rxbend/worxboard/actions/workflows/firmware.yml)
+   on that commit, or build it with `just fw` ([firmware.md](firmware.md#get-the-firmware)). Every
+   revision uses the same file names. The releases so far, `v0.1.0-revA` to `v0.3.0-revB`, hold
+   rev A and rev B firmware: with it, the knobs of a rev C board do nothing when turned.
 3. Drag the right `.uf2` onto `RPI-RP2`:
    - left board: `worxboard_left_central.uf2`
    - right board: `worxboard_right_peripheral.uf2`
 
-   The drive ejects itself and the board restarts with the new firmware.
+   The drive ejects itself and the board restarts with the new firmware. Flash only worxboard
+   firmware: an image built for the Raspberry Pi Pico board, such as `flash_nuke.uf2`, drives GP25,
+   which is one phase of the encoder ([firmware.md](firmware.md#flash)).
 4. To flash again later, enter the bootloader with either:
    - **double-tap RESET**, or
    - **hold BOOT, tap RESET, release BOOT**.
@@ -120,18 +138,26 @@ Test each board on its own, before anything is fitted, so any fault is easy to r
    board never shows `RPI-RP2`, the SWD pads TP8 (SWCLK), TP9 (SWDIO) and TP10 (GND) take a
    debug probe.
 5. Test the left board on its own: open a key tester, plug the board in, and short each socket's two
-   pads with tweezers. Each position must type its key. The right board alone types nothing: it is
+   pads with tweezers. Each position must type its key. Thumb key T3 has no socket: press the
+   encoder's shaft, and it types `END`. The right board alone types nothing: it is
    the peripheral and sends its keys over TRRS.
 6. With both boards **unpowered**, connect them with the TRRS cable. Then plug the host into the
-   **left** board and test every right-hand socket the same way.
+   **left** board and test every right-hand socket the same way. The right shaft types `PGDN`.
 7. **LEDs (rev B).** At start-up the firmware switches the LED supply on and lights every LED red and
    very dimly: a fresh board starts at about 1 % duty, which is easy to take for a dead chain in a
    bright room. Hold the layer 1 key and press brightness up (`RGB_BRI`) **ten times** to reach the
-   8 % cap ([firmware.md](firmware.md#brightness-cap)). Check that all 37 light on each board, in the
+   8 % cap ([firmware.md](firmware.md#brightness-cap)). Check that all 36 light on each board, in the
    same colour. A dark LED and every LED after it in the chain (row 0 inward, row 1
-   outward, row 2 inward, C6R2, row 3 outward, row 4 inward, then the thumbs T5, T4, T3, T2, T0, T1)
-   points at that LED or the one before it. On layer 1 the thumbs carry the RGB controls (toggle,
-   effect, brightness, hue); a press on the left half also sets the right half.
+   outward, row 2 inward, C6R2, row 3 outward, row 4 inward, then the thumbs T5, T4, T2, T0, T1)
+   points at that LED or the one before it. There is no LED under the encoder. On layer 1 the thumbs
+   carry the RGB controls (toggle, effect, brightness, hue); a press on the left half also sets the
+   right half.
+8. **Knobs (rev C).** Turn the left shaft clockwise, seen from above: the host's volume goes up by
+   one step at each detent. Counter-clockwise it goes down. The right shaft sends Page Down
+   clockwise and Page Up counter-clockwise, through the TRRS cable. If a knob counts backwards,
+   acts twice per detent or acts only on every second detent, that is a firmware setting, not a
+   soldering fault ([firmware.md](firmware.md#known-issues)). An occasional missed step on a fast
+   spin is possible: the driver does not debounce and the board has no filter.
 
 ## 3. Choose the power mode (JP1)
 
@@ -185,6 +211,8 @@ Before you machine aluminium, 3D-print a test top and check it against your asse
 - The TRRS slot in the inner bump lines up with the jack mouth, and the plug seats fully.
 - The BOOT and RESET pin holes in the top skin sit over the two buttons.
 - The C6R1 keycap clears the display module's far end.
+- The spacer, if you print one, and the top go straight down over the encoder. With keycaps on T2
+  and T4, the knob can be pressed until the switch clicks without touching the case or a keycap.
 
 ## 6. Assemble the case
 
@@ -194,12 +222,15 @@ Before you machine aluminium, 3D-print a test top and check it against your asse
    thumb keys T4 and T5, with the wire under the plate, as the stabiliser maker shows. Check that
    both stems move freely. They cannot go in later: the plate is part of the top shell, and the wire
    clips in from underneath, which is closed off once the PCB is in.
-3. Lay the PCB, top side up, with its display plugged in, on the posts of the bottom tray.
+3. Lay the PCB, top side up, with its display plugged in, on the posts of the bottom tray. The
+   encoder must have no knob on it yet: the top shell does not pass over a knob.
 4. If you ordered the optional plate spacer, lay it over the PCB. Its openings line up with the
    switch positions, and the two channels beside each 2u thumb key take the stabiliser wire. The
-   first order leaves the spacers out.
-5. Put the top shell on, so its bosses meet the PCB and the display goes up into its pocket (with a
-   spacer, each stabiliser's housings and wire drop into its cut-outs and channel).
+   first order leaves the spacers out. Use a spacer printed from the rev C files: a rev B spacer
+   lands on the encoder's terminals ([case.md](case.md#rotary-encoder-rev-c)).
+5. Lower the top shell straight down over the encoder's shaft, so its bosses meet the PCB and the
+   display goes up into its pocket (with a spacer, each stabiliser's housings and wire drop into its
+   cut-outs and channel).
 6. Fit the 8 **M2.5 × 12** countersunk screws from below, one in each of T1–T8.
 
    Do not use longer screws: the edge threads are blind, so a longer screw stops before its head
@@ -218,6 +249,11 @@ The stabilisers are already in the plate ([section 6](#6-assemble-the-case), ste
 3. **Keycaps.** The outer column takes 1.5u caps, the inner column (`TG(1)`, `HYPER`/`MEH`) takes
    1.5u caps turned vertical, and the two large thumb keys take 2u caps, also vertical. The top
    inner key is gone: the display sits there.
+4. **Knobs, last.** Push a knob onto each encoder shaft, with its flat on the flat of the shaft.
+   Leave its bottom at least 4.5 mm above the case's top face, that is 13.5 mm above the PCB top
+   (the top face itself is 9.0 mm above the PCB). If the knob has a set screw, tighten it on the
+   flat. Then press the knob: the switch must click before the knob touches the case, and the knob
+   must not touch the T2 or T4 keycap when you turn it ([knob limits](shopping-list.md#encoder-knobs)).
 
 ## 8. Tent legs
 
@@ -237,6 +273,10 @@ The keymap ([firmware.md](firmware.md#keymap)) has three layers: base, symbols /
 media / mouse. ZMK Studio works over the left half's USB connection; unlock it with `&studio_unlock`
 on layer 2.
 
+The left knob turns the volume up and down. The right knob sends Page Down and Page Up. Both do the
+same on every layer. A press is the key the knob replaced: End on the left, PgDn on the right
+([firmware.md](firmware.md#knobs)).
+
 ## Troubleshooting
 
 | Symptom | Check |
@@ -246,6 +286,9 @@ on layer 2.
 | Right half dark in split-powered mode | JP1 is cut, so the right half needs its own USB-C. |
 | Right half dark with one cable | Check JP1 is bridged on **both** halves and F1 has not tripped (unplug for a minute). |
 | One key dead | Re-seat the switch; check the socket's two pads and the diode next to it ([matrix.md](matrix.md#sockets-and-diodes) gives the SK/D references). |
+| A knob turns the wrong way, or gives two actions per detent | A firmware setting, not a soldering fault: see [firmware.md](firmware.md#known-issues). |
+| A knob does nothing when turned, but its click works | Was the board flashed with firmware built for rev C? The releases so far, `v0.1.0-revA` to `v0.3.0-revB`, hold older images with the same file names and no knob support ([step 2](#2-flash-and-test-the-bare-boards)). Then check the encoder's row of three joints (A, C, B) on the bottom side, and the pull-ups R17 and R18 beside the RP2040. |
+| A knob's click is dead | Check the encoder's row of two joints and the diode D135 between its lugs. If the knob sits too low, it lands on the case or on the encoder's collar before the switch clicks. |
 | A whole row or column dead | See [matrix.md](matrix.md) for the GPIO of that row or column and check that pin on the RP2040. |
 | Display blank | Re-seat the module in J3, LCD up, reaching toward you. Check the header's five joints on the module, and the pin order against [pinout.md](pinout.md#display-header-j3). |
 | Display upside down | Set `CONFIG_WORXBOARD_DISPLAY_ROTATION_270=y`, see [firmware.md](firmware.md#known-issues). |

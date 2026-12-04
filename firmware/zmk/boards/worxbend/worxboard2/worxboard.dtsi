@@ -58,6 +58,34 @@
         compatible = "zmk,ext-power-generic";
         control-gpios = <&gpio0 23 GPIO_ACTIVE_HIGH>;
     };
+
+    /* Rotary encoders (rev C): one Alps EC11E15244B2 per half stands in place of thumb switch T3.
+     * Terminal A = GP24, B = GP25 (layout/pins.py ENC_A, ENC_B) and C = GND. Each phase has a 10 kOhm
+     * pull-up to 3V3 on the PCB; GPIO_PULL_UP adds the MCU's own in parallel. ZMK counts "B leads A"
+     * as clockwise and the Alps part turns clockwise with A leading, so a-gpios is terminal B and
+     * b-gpios is terminal A. Both halves list both knobs to share one sensor order (0 = left,
+     * 1 = right); each .dts enables its own. The push switch stays the T3 matrix key (ROW5 / COL3). */
+    left_encoder: encoder_left {
+        compatible = "alps,ec11";
+        a-gpios = <&gpio0 25 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        b-gpios = <&gpio0 24 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        steps = <60>;                              /* 4 edges x 15 pulses per turn */
+        status = "disabled";
+    };
+
+    right_encoder: encoder_right {
+        compatible = "alps,ec11";
+        a-gpios = <&gpio0 25 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        b-gpios = <&gpio0 24 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        steps = <60>;
+        status = "disabled";
+    };
+
+    sensors: sensors {
+        compatible = "zmk,keymap-sensors";
+        sensors = <&left_encoder &right_encoder>;
+        triggers-per-rotation = <30>;              /* one per detent */
+    };
 };
 
 &flash0 {
@@ -91,7 +119,7 @@
     pinctrl-names = "default";
 };
 
-/* Per-key RGB (rev B): one chain of 37 SK6812MINI-E per half, LED101 = layout/leds.py CHAIN[0].
+/* Per-key RGB (rev B): one chain of 36 SK6812MINI-E per half, LED101 = layout/leds.py CHAIN[0].
  * PIO0 belongs to the strip alone: the driver loads its 4-instruction program with origin -1 and
  * starts the state machine at instruction 31, which is its own only in an otherwise empty PIO. */
 &pio0 {
@@ -110,7 +138,7 @@
         led_strip: ws2812 {
             status = "okay";
             gpios = <&gpio0 22 GPIO_ACTIVE_HIGH>;  /* pin number only; the mux is pinctrl-0 */
-            chain-length = <37>;
+            chain-length = <36>;                   /* 37 keys less the knob at T3, which has no LED */
             color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
             reset-delay = <500>;                   /* us; > 200 us low between frames: the driver starts this
                                                       sleep when the last word is queued, up to ~270 us before it is sent */

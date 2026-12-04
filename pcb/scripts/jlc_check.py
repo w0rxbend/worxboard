@@ -21,7 +21,8 @@
     JLC's attrition, not discontinued (tests/integration/stock.py's rules). CI does not run it.
 `facts` measures the panel for the README (package.py), and fails if two pad holes leave less than
 HOLE_GAP of board between them anywhere but between two stabiliser footprints (STAB_*: non-plated
-clearance holes, named in the README's remark; deviations ORDER-3).
+clearance holes, named in the README's remark; deviations ORDER-3), or if a plated slot is shorter than
+SLOT_RATIO times its width.
 """
 from __future__ import annotations
 
@@ -51,6 +52,8 @@ RAIL_MIN = 5.0
 BITE_CLEAR = 1.0                     # mm from a mouse-bite hole to any part's courtyard
 HOLE_GAP = 0.45                      # mm, JLC's pad hole-to-hole spacing (capabilities page)
 HOLE_GAP_OK = re.compile(r"^STAB_\w+$")   # closer pairs allowed only between these (ORDER-3)
+# JLC: a plated slot is at least twice as long as wide (capabilities page)
+SLOT_RATIO = 2
 NOT_FITTED = re.compile(r"^(JP\d+|TP\d+|H\d+|STAB_\w+)$")
 DATE = re.compile(r"20\d\d-\d\d-\d\d")
 
@@ -362,7 +365,7 @@ def cmd_check(argv: list[str]) -> int:
         ck.section(f"{label} cpl.csv: {','.join(CPL_HEADER)}; {len(cpl)} placements, {nb} bottom", cerr)
         derr, left_out = check_design(side, bom, cpl)
         ck.section(f"{label}: BOM = CPL = the {len(bom)} parts design.py fits; not fitted on purpose: "
-                   f"{compress(left_out)}", derr)
+                   f"{ranges(left_out)}", derr)
     if panel_board:
         ck.section("panel: 3 fiducials per side >= 3.85 mm from the edges, 4 tooling holes, rails >= 5 mm",
                    check_panel(panel_board))
@@ -373,18 +376,16 @@ def cmd_check(argv: list[str]) -> int:
     return report(ck, side)
 
 
-def compress(refs: list[str]) -> str:
-    groups: dict[str, list[int]] = {}
-    for r in refs:
-        a, n = natural(r)
-        groups.setdefault(a, []).append(n)
-    out = []
-    for a, ns in groups.items():
-        if len(ns) == 1:
-            out.append(f"{a}{ns[0]}" if ns[0] else a)
-        else:
-            out.append(f"{a}{min(ns)}-{a}{max(ns)}" if ns == list(range(min(ns), max(ns) + 1)) else
-                       ",".join(f"{a}{n}" for n in ns))
+def ranges(refs) -> str:
+    """D1, D101-D137, C5, C8-C17: runs of three or more consecutive designators as a range."""
+    out, run = [], []
+    for r in sorted(set(refs), key=natural) + [None]:
+        if run and (r is None or natural(r)[0] != natural(run[-1])[0]
+                    or natural(r)[1] != natural(run[-1])[1] + 1):
+            out += [f"{run[0]}-{run[-1]}"] if len(run) >= 3 else run
+            run = []
+        if r is not None:
+            run.append(r)
     return ", ".join(out)
 
 
@@ -419,6 +420,20 @@ def close_holes(board) -> list[list]:
             if j > i and gap < HOLE_GAP:
                 c = g.union(holes[j][1]).centroid
                 out.append(sorted([ref, holes[j][0]], key=natural) + [round(gap, 3), round(c.x, 2), round(c.y, 2)])
+    return sorted(out)
+
+
+def short_slots(board) -> list[tuple[str, str, float, float]]:
+    """Plated slots shorter than SLOT_RATIO times their width: (ref, pad, length mm, width mm). The drill
+    sizes are KiCad's own integers (nm), so a slot of exactly twice its width passes at any angle."""
+    import pcbnew
+    out = []
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            drill = pad.GetDrillSize()
+            length, width = max(drill.x, drill.y), min(drill.x, drill.y)
+            if pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and width < length < SLOT_RATIO * width:
+                out.append((fp.GetReference(), pad.GetNumber(), pcbnew.ToMM(length), pcbnew.ToMM(width)))
     return sorted(out)
 
 
@@ -461,7 +476,7 @@ def cmd_facts(argv: list[str]) -> int:
         "hole_gap": HOLE_GAP,
         # bottom parts at an angle other than 0 / 180: the only ones whose look in JLC's viewer depends
         # on which way it turns bottom parts (deviations ORDER-2)
-        "bottom_turned": {"refs": compress([r[0] for r in turned]), "n": len(turned),
+        "bottom_turned": {"refs": ranges(r[0] for r in turned), "n": len(turned),
                           "rot": sorted({float(r[4]) for r in turned})},
     }
     Path(out).write_text(json.dumps(facts, indent=1, sort_keys=True) + "\n")
@@ -469,7 +484,11 @@ def cmd_facts(argv: list[str]) -> int:
     for a, b, gap, x, y in bad:
         print(f"jlc_check facts: holes of {a} and {b} {gap} mm apart at ({x}, {y}) < {HOLE_GAP} "
               "(JLC's pad hole-to-hole spacing)", file=sys.stderr)
-    return 1 if bad else 0
+    short = short_slots(board)
+    for ref, pad, length, width in short:
+        print(f"jlc_check facts: {ref} pad {pad}: plated slot {length:g} x {width:g} mm, shorter than "
+              f"{SLOT_RATIO} x its width (JLC's plated-slot rule)", file=sys.stderr)
+    return 1 if bad or short else 0
 
 
 def main(argv: list[str]) -> int:

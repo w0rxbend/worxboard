@@ -5,7 +5,9 @@ Copies the static product page (site/web/), layout/build/layout.json, the doc im
 renders and, when they exist, the case STLs from case/exports/. Writes manifest.json with the case
 part stats, leg placements, the gallery list and the PCB components: every assembled part of the
 committed boards (pcb/<side>/*.kicad_pcb) as a box at its footprint position, sized from the
-footprint's Fab outline. The case STLs are optional (`just model`).
+footprint's Fab outline. The case STLs are optional (`just model`). The viewer's encoder keys take
+their sizes from the manifest too: the encoder envelope of layout/encoder.py and, when the case module
+imports, its knob placeholder (KNOB), so the page cannot drift from either.
 
 The manifest also carries the copper figures of one half (track segments, length and nets per layer,
 vias) for the page's layer view, and the drawing of each layer when `just pcb-layers` has made them:
@@ -39,6 +41,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import layout as L  # noqa: E402
 import pcbdata as PCB  # noqa: E402
+from layout import encoder as ENC  # noqa: E402
 
 WEB = ROOT / "site/web"
 LAYOUT_JSON = ROOT / "layout/build/layout.json"
@@ -72,7 +75,7 @@ GUIDE_STEPS = (
       Guide("solder-at-home", "docs/soldering-at-home.md", "Solder it at home",
             "Bare boards and loose parts instead of factory assembly: what it takes and how to go about it."))),
     ("Buy the rest",
-     "What no factory sends: switches, keycaps, stabilisers, displays, cables and screws.",
+     "What no factory sends: switches, keycaps, encoder knobs, stabilisers, displays, cables and screws.",
      (Guide("shopping-list", "docs/shopping-list.md", "Shopping list",
             "Every off-board part for one keyboard, with quantities and what to look for."),)),
     ("Order the case",
@@ -86,7 +89,7 @@ GUIDE_STEPS = (
       Guide("order-case-pcbway", "case/production/pcbway/ORDER_NOTES.md", "The case at PCBWay",
             "The same case files, ordered from PCBWay instead."))),
     ("Assemble",
-     "Test the bare boards, fit the displays, close the case, push in the switches and keycaps.",
+     "Test the bare boards, fit the displays, close the case, push in the switches and keycaps, put on the knobs.",
      (Guide("assemble", "docs/buildguide_en.md", "Assemble it",
             "From a box of parts to a keyboard, step by step, with a troubleshooting list."),)),
     ("Bring it to life",
@@ -101,7 +104,10 @@ AL_DENSITY = 2.70e-3      # g/mm3, 6061
 CAD_ORIGIN = (130.0, 100.0)   # KiCad -> CAD frame: (x - OX, -(y - OY)), as in the reference case
 LAYOUT_BODIES = ("J3",)       # drawn from `layout` (the header up to the display module)
 SKIP_REFS = ("SK", "H", "STAB_", "J", "TP", "JP")   # sockets/jacks drawn from layout; holes; copper only
-# footprint library -> (body height mm, viewer material)
+# footprint library -> (body height mm, viewer material). A part from a library that is not listed gets no
+# body in the part list: that is every part of the `worxboard` library, such as the LEDs and the rev C
+# encoder ENC135. The viewer draws those from layout.json (model.js: the encoder and its knob stand at
+# the key that carries `"encoder": true`)
 PART_BODY = {
     "Package_DFN_QFN": (0.9, "chip"), "Package_SO": (1.75, "chip"), "Crystal": (0.8, "metal"),
     "Package_TO_SOT_SMD": (1.1, "chip"), "Diode_SMD": (1.1, "chip"), "Fuse": (0.85, "passive"),
@@ -119,16 +125,18 @@ CASE_PARTS = {  # stl stem (after "worxboard_") -> label, material, role
 }
 GALLERY = {  # image stem -> (caption, group), in gallery order; unknown images follow with their file name
     "layout": ("Layout of both halves, generated from layout/: ErgoDox stagger, 25° thumbs, the display in the C6R0 slot", "layout"),
-    "pcb-left-top": ("Left PCB, top: RP2040, flash, USB-C J1, BOOT/RESET, JP1, display socket J3, TRRS jack J2 on the inner bump", "pcb"),
-    "pcb-right-top": ("Right PCB, top: mirrored, same netlist; both boards print DO NOT HOT-PLUG TRRS by J2", "pcb"),
-    "pcb-left-bottom": ("Left PCB, bottom: 37 hot-swap sockets, 37 diodes and 37 LEDs", "pcb"),
-    "pcb-right-bottom": ("Right PCB, bottom: 37 sockets, 37 diodes and 37 LEDs, all fitted by the fab", "pcb"),
+    "pcb-left-top": ("Left PCB, top: RP2040, flash, USB-C J1, BOOT/RESET, JP1, display socket J3, TRRS jack J2 on the inner bump; "
+                     "the encoder ENC135 at thumb key T3 shows only its holes and outline: its footprint has no 3D model", "pcb"),
+    "pcb-right-top": ("Right PCB, top: mirrored, same netlist; both boards print DO NOT HOT-PLUG TRRS by J2. "
+                      "ENC135 at thumb key T3 shows only its holes and outline: no 3D model", "pcb"),
+    "pcb-left-bottom": ("Left PCB, bottom: 36 hot-swap sockets, 37 diodes and 36 LEDs", "pcb"),
+    "pcb-right-bottom": ("Right PCB, bottom: 36 sockets, 37 diodes and 36 LEDs, all fitted by the fab", "pcb"),
     "pair_top_iso": ("Both CNC top shells: the plate is milled into the key well, with 2u stabiliser cut-outs and a display window", "case"),
     "right_with_legs": ("Closed right-half case with its three custom tent legs", "case"),
     "right_top_underside": ("Right top shell, underside: plate webbing, screw bosses, display pocket", "case"),
     "right_bottom_tray": ("Right bottom tray: the socket cavity and the eight M2.5 screw posts", "case"),
     "right_back_usb": ("Back wall of the right half: USB-C notch, BOOT/RESET pin holes, display bezel", "case"),
-    "spacer": ("3D-printed plate spacer, right half (this render predates the stabiliser-wire channels)", "case"),
+    "spacer": ("3D-printed plate spacer, right half", "case"),
     "leg": ("Custom 6061 tent leg with its TPU foot cap", "case"),
     "leg_cap_tree": ("The TPU print: 8 foot caps on one tree (6 + 2 spares)", "case"),
     "leg_section": ("Outer leg mount section: M3 tapped pad and Ø10 boss", "case"),
@@ -148,6 +156,7 @@ GALLERY = {  # image stem -> (caption, group), in gallery order; unknown images 
     "cpl-j1-usb-c": ("Placement proof, J1 USB-C, mouth over the back edge", "proof"),
     "cpl-j2-trrs-pj320d": ("Placement proof, J2 TRRS jack on the inner bump", "proof"),
     "cpl-j3-display-socket": ("Placement proof, J3 display socket", "proof"),
+    "cpl-enc135-rotary-encoder": ("Placement proof, ENC135 rotary encoder", "proof"),
     "cpl-sw-tact-ts1088": ("Placement proof, SW1 and SW2 BOOT and RESET switches", "proof"),
     "cpl-led-smd-4p-l3-2-w2-8-ls5-9-sk6812mini-e": ("Placement proof, SK6812MINI-E LEDs (bottom)", "proof"),
     "cpl-c0603": ("Placement proof, 0603 capacitors", "proof"),
@@ -178,7 +187,7 @@ def case_module():
         import worxboard_case  # noqa: PLC0415
         return worxboard_case
     except Exception as e:  # noqa: BLE001  (optional input: any import failure means "no case")
-        print(f"  note: case model not importable ({type(e).__name__}: {e}); no leg placements")
+        print(f"  note: case model not importable ({type(e).__name__}: {e}); no leg placements, no knob")
         return None
 
 
@@ -253,6 +262,22 @@ def copper(out: Path) -> dict:
 def bodies() -> dict:
     """Layout part rectangles per side (KiCad frame) the viewer draws itself."""
     return {s: {ref: list(L.part_rect(s, ref)) for ref in LAYOUT_BODIES} for s in L.SIDES}
+
+
+def encoder() -> dict:
+    """The encoder the viewer stands at an encoder key: layout/encoder.py's envelope, centred on the shaft
+    axis, mm, z above the PCB top. The body runs along footprint x and y, the key's width and height."""
+    return dict(body=list(ENC.BODY), body_top_z=ENC.BODY_TOP_Z, collar_d=ENC.COLLAR_D,
+                collar_top_z=ENC.COLLAR_TOP_Z, shaft_d=ENC.SHAFT_D, shaft_tip_z=ENC.SHAFT_TIP_Z)
+
+
+def knob(ec) -> dict | None:
+    """The case model's knob placeholder (KNOB, mm, bottom above the PCB top at rest), or None without the
+    case module: the viewer then draws the encoders without a knob."""
+    if ec is None:
+        return None
+    diameter, height, bottom_z = ec.KNOB
+    return dict(diameter=diameter, height=height, bottom_z=bottom_z)
 
 
 def components(side: str) -> list[dict]:
@@ -359,9 +384,10 @@ def guide_index() -> Page:
         '<p class="lede">worxboard is free and open source, so nobody sells it: you order the parts from the factories '
         "yourself and put them together. These pages take you through it in five steps, from the first upload to a "
         "keyboard you type on.</p>"
-        '<blockquote class="alert important"><p><b>Important</b> Revision B passes every check on the design files, '
-        "but no board has been built yet. Order two assembled boards per half, then flash and test them before you "
-        f'pay for the aluminium case. <a href="{REPO}/blob/main/docs/verification.md">What is verified</a></p></blockquote>'
+        '<blockquote class="alert important"><p><b>Important</b> Revision C passes every check on the design files in a '
+        "local run, but CI has not run on it yet, and no board has been ordered or built. Order two assembled boards "
+        "per half, then flash and test them before you pay for the aluminium case. "
+        f'<a href="{REPO}/blob/main/docs/verification.md#rev-c-results">What is verified</a></p></blockquote>'
         f'<ol class="path">{steps}</ol>')
     return Page(GUIDE_INDEX, "Build guide", "How to order, assemble and flash a worxboard, step by step.", body, ())
 
@@ -432,7 +458,7 @@ def main(out: Path, version: str) -> int:
     manifest = dict(
         version=version, repo=REPO,
         cad_origin=[getattr(ec, "OX", CAD_ORIGIN[0]), getattr(ec, "OY", CAD_ORIGIN[1])],
-        bodies=bodies(), components={s: components(s) for s in L.SIDES},
+        bodies=bodies(), encoder=encoder(), knob=knob(ec), components={s: components(s) for s in L.SIDES},
         parts=parts, legs=leg_placements(ec) if parts else [], gallery=gallery(out),
         guides=guide_pages(out, version), copper=copper(out),
     )

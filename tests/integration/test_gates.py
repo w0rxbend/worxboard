@@ -63,15 +63,15 @@ def test_g1_header_is_at_the_back_end(side):
 def test_g1_j3_pin_order_is_the_module_order(side):
     """Pin 1..5 carry MOSI, SCK, VCC, GND, CS: the module's order, read from one end or the other."""
     j3 = pcbdata.board(side).parts["J3"]
-    assert [j3.pads[str(n)] for n in range(1, 6)] == [J3_NETS[p] for p in NV_FRONT_PINS]
+    assert [j3.net(str(n)) for n in range(1, 6)] == [J3_NETS[p] for p in NV_FRONT_PINS]
 
 
 @pytest.mark.parametrize("side", SIDES)
 def test_g1_module_pins_land_on_their_nets(side):
     """LCD side up with the header at the back is the front view turned 180°: CS is at low x."""
     j3 = pcbdata.board(side).parts["J3"]
-    by_x = sorted(j3.pads, key=lambda p: j3.at[p][0])
-    assert [j3.pads[p] for p in by_x] == [J3_NETS[p] for p in reversed(NV_FRONT_PINS)]
+    by_x = sorted(j3.pads, key=lambda pad: pad.at[0])
+    assert [pad.net for pad in by_x] == [J3_NETS[p] for p in reversed(NV_FRONT_PINS)]
 
 
 @pytest.mark.parametrize("side", SIDES)
@@ -96,13 +96,13 @@ def test_g1_window_shows_the_viewing_area(side):
 
 @pytest.mark.parametrize("side", SIDES)
 def test_g2_jack_pads_match_the_datasheet(side):
-    jack, pads = j2(side), pcbdata.board(side).parts["J2"]
+    jack, part = j2(side), pcbdata.board(side).parts["J2"]
     for name, depth in PJ_PADS.items():
-        x, y = pads.at[name]
+        x, y = part.pad(name).at
         behind = abs(x - jack["x"]) - PJ_BARREL
         assert abs(behind - depth) < TOL, f"{name} {behind:.3f} behind the barrel"
         assert abs(abs(y - jack["y"]) - PJ_PAD_ROW) < TOL, f"{name} {y - jack['y']:.3f} off the axis"
-    row = {n: pads.at[n][1] > jack["y"] for n in PJ_PADS}
+    row = {n: part.pad(n).at[1] > jack["y"] for n in PJ_PADS}
     assert row["T"] == row["R1"] == row["R2"] != row["S"], "S must sit across the jack from T, R1, R2"
 
 

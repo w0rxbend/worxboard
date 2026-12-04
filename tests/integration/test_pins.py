@@ -7,7 +7,12 @@ Firmware: the committed board files of both targets, plus every built zephyr.dts
 
 The chain test walks every switch: socket and diode nets on the PCB -> the RP2040 GPIO on each net
 -> the firmware's (row, col) for those GPIOs, with col-offset -> the transform position -> the key
-layout.json puts there. It is the check that a key press reaches the right keymap slot.
+layout.json puts there. It is the check that a key press reaches the right keymap slot. At the encoder
+key (rev C: T3) the switch is the encoder's push switch.
+
+The knob chain walks the turn: encoder terminals A and B on the PCB -> the RP2040 GPIO on each net ->
+the a-gpios / b-gpios of the alps,ec11 node that half enables. It is the check that a clockwise turn
+counts as clockwise.
 """
 from __future__ import annotations
 
@@ -19,6 +24,7 @@ from pathlib import Path
 import pytest
 
 import fwdt
+import layout
 import pcbdata
 from layout import pins
 
@@ -31,9 +37,13 @@ TARGETS = ("worxboard", "worxboard2")          # RP2040 rev A, RP2350A experimen
 CORE = "worxboard"
 ROW = re.compile(r"^ROW\d$")
 COL = re.compile(r"^COL\d$")
-DIODE_K, DIODE_A = "1", "2"                    # Diode:1N4148W / D_SOD-123 pad numbers
+LED = re.compile(r"^LED\d+$")                  # the SK6812MINI-E under each MX key
 JACK_RES = "470"                               # series resistors between the jack and UART0 (§6.2)
 UNCONNECTED = "unconnected-"
+# Alps EC11E15244B2: 30 detents and 15 pulses per turn (Alps EC11 catalogue, LCSC C470754, p. 1)
+KNOB_STEPS = 60                                # alps,ec11 steps: the 4 edges of each of the 15 pulses
+KNOB_DETENTS = 30                              # zmk,keymap-sensors triggers-per-rotation: one per detent
+PHASES = ("A", "B")                            # encoder terminals, KiCad pad names
 
 
 def build_rows() -> list[tuple[str, str]]:
@@ -160,6 +170,53 @@ def test_rp2350_target_shares_the_pinout(side):
     assert source_fw("worxboard2", side) == source_fw(CORE, side)
 
 
+# ---- firmware knobs vs layout/pins.py and the part (rev C) -----------------------------------------
+
+@pytest.mark.parametrize("side, reader, name", fw_variants())
+def test_firmware_knob_phases_are_crossed(side, reader, name):
+    """a-gpios is ENC_B and b-gpios is ENC_A, on purpose: ZMK's EC11 driver counts "B leads A" as
+    clockwise, and the Alps part turns clockwise with A leading. With a-gpios on ENC_A both knobs count
+    backwards: a clockwise turn lowers the volume and pages up (docs/deviations.md REVC-3). GPIO_PULL_UP
+    stays on beside the PCB's 10k pull-ups (REVC-7). Each half defines both knobs, so both nodes carry
+    the pins."""
+    fw = load_fw(reader, name, side)
+    crossed = (fwdt.Gpio(pins.ENC_B, fwdt.PULL_UP), fwdt.Gpio(pins.ENC_A, fwdt.PULL_UP))
+    assert [(k.a, k.b) for k in fw.knobs] == [crossed, crossed]
+
+
+@pytest.mark.parametrize("side, reader, name", fw_variants())
+def test_each_half_reads_only_its_own_knob(side, reader, name):
+    """Both halves list the knobs in one order, left then right, and each enables its own alone. A knob's
+    place in the list is its sensor index, which picks the sensor-binding (0: left knob, volume; 1: right
+    knob, page). A half that enabled the other node would report its turns under the other knob's index;
+    one that enabled both would report them under both."""
+    fw = load_fw(reader, name, side)
+    assert [k.label for k in fw.knobs] == ["left_encoder", "right_encoder"]
+    assert [k.label for k in fw.knobs if k.enabled] == [f"{side}_encoder"]
+
+
+@pytest.mark.parametrize("side, reader, name", fw_variants())
+def test_firmware_knob_counts_fit_the_part(side, reader, name):
+    """steps = <60> and triggers-per-rotation = <30> give one action per detent. Other numbers still
+    build; the knob then acts more or less often than it clicks."""
+    fw = load_fw(reader, name, side)
+    assert [k.steps for k in fw.knobs] == [KNOB_STEPS, KNOB_STEPS]
+    assert fw.triggers_per_rotation == KNOB_DETENTS
+
+
+# ---- firmware LED chain vs the layout and the PCB ---------------------------------------------------
+
+@pytest.mark.parametrize("side, reader, name", fw_variants())
+def test_firmware_lights_every_led_of_the_board(side, reader, name):
+    """chain-length is how many LEDs the firmware drives on the data line: every LED that layout chains
+    and that this half's board carries (rev C: 36, none at the encoder key). With fewer, the last LEDs of
+    the chain, under T0 and T1, stay dark. test_datasheet_pins.py holds the board's chain to the layout's
+    order."""
+    fw = load_fw(reader, name, side)
+    on_board = [ref for ref in pcbdata.board(side).parts if LED.match(ref)]
+    assert fw.chain_length == len(layout.leds(side)) == len(on_board)
+
+
 # ---- PCB vs layout/pins.py ------------------------------------------------------------------------
 
 @pytest.mark.parametrize("kind, side", pcb_sources())
@@ -170,7 +227,7 @@ def test_pcb_gpio_nets_match_pins_py(kind, side):
         m = pcbdata.GPIO_NAME.match(p.name)
         if not m:
             continue
-        net = pcb.parts[pcbdata.MCU].pads.get(pad_of[int(m.group(1))], "")
+        net = pcb.parts[pcbdata.MCU].net(pad_of[int(m.group(1))])
         if p.net is None:
             assert net == "" or net.startswith(UNCONNECTED), f"{p.name} should be unconnected, is on {net}"
         else:
@@ -185,7 +242,12 @@ def test_netlist_names_match_the_board_pad_map(side):
     nl = pcbdata.netlist(side)
     assert nl.gpio_pads == pcbdata.QFN_GPIO
     for _, diode in nl.matrix().values():
-        assert (diode.names[DIODE_K], diode.names[DIODE_A]) == ("K", "A")
+        assert (diode.pad(pcbdata.DIODE_K).pin, diode.pad(pcbdata.DIODE_A).pin) == ("K", "A")
+
+
+def pad_nets(part: pcbdata.Part) -> set[tuple[str, str]]:
+    """(pad name, net) of every pad: pads that share a name must share the net of that one symbol pin."""
+    return {(p.name, p.net) for p in part.pads}
 
 
 @pytest.mark.parametrize("side", SIDES)
@@ -196,36 +258,49 @@ def test_netlist_equals_committed_board(side):
     refs = {r for r in nl.parts if not r.startswith("#")}
     assert refs <= set(brd.parts), f"parts missing on the board: {sorted(refs - set(brd.parts))}"
     for ref in sorted(refs):
-        assert brd.parts[ref].pads == nl.parts[ref].pads, f"{side} {ref}: board pads differ from the netlist"
+        assert pad_nets(brd.parts[ref]) == pad_nets(nl.parts[ref]), f"{side} {ref}: board pads differ from the netlist"
 
 
 # ---- PCB -> firmware chains ------------------------------------------------------------------------
 
 def check_switch_chain(pcb: pcbdata.Pcb, fw: fwdt.FwPins) -> None:
-    """Socket/diode nets -> RP2040 GPIOs -> firmware (row, col) + col-offset -> transform -> the key."""
+    """Switch/diode nets -> RP2040 GPIOs -> firmware (row, col) + col-offset -> transform -> the key.
+    The switch is the key's socket, or the push switch of the encoder at the encoder key."""
     side = pcb.side
     keys = {k["id"]: k for k in LAYOUT["sides"][side]["keys"]}
     matrix = pcb.matrix()
-    assert set(matrix) == set(keys), "one socket and one diode per layout key"
+    assert set(matrix) == set(keys), "one switch part and one diode per layout key"
     rows, cols, order = [g.pin for g in fw.rows], [g.pin for g in fw.cols], transform_order()
-    for kid, (sock, diode) in sorted(matrix.items()):
-        row_net, switch = diode.pads[DIODE_K], diode.pads[DIODE_A]
-        (col_net,) = [n for n in sock.pads.values() if COL.match(n)]
+    for kid, (switch, diode) in sorted(matrix.items()):
+        row_net, node = diode.net(pcbdata.DIODE_K), diode.net(pcbdata.DIODE_A)
+        contacts = [p.net for p in switch.pads]
+        (col_net,) = [n for n in contacts if COL.match(n)]
         assert ROW.match(row_net), f"{kid}: diode cathode on {row_net}, not a row (col2row)"
-        assert set(sock.pads.values()) == {col_net, switch}, f"{kid}: socket is not in series with its diode"
+        assert set(contacts) == {col_net, node}, f"{kid}: switch is not in series with its diode"
         rc = (rows.index(pcb.gpio(row_net)), cols.index(pcb.gpio(col_net)) + fw.col_offset)
         assert rc == tuple(keys[kid]["rc"]), f"{pcb.source} {kid}: firmware scans it as RC{rc}"
         assert order[fw.transform.index(rc)] == (side, kid), f"{kid}: RC{rc} is another key's keymap slot"
+
+
+def check_knob_chain(pcb: pcbdata.Pcb, fw: fwdt.FwPins) -> None:
+    """Encoder terminals -> nets -> RP2040 GPIOs -> the a-gpios / b-gpios of the knob this half reads.
+    Terminal A must arrive at b-gpios and terminal B at a-gpios (test_firmware_knob_phases_are_crossed
+    says why). Wired straight through, the firmware reads a clockwise turn as counter-clockwise."""
+    (knob,) = [k for k in fw.knobs if k.enabled]
+    encoder = pcb.encoder()
+    reached = {terminal: pcb.gpio(encoder.net(terminal)) for terminal in PHASES}
+    assert reached == {"A": knob.b.pin, "B": knob.a.pin}, \
+        f"{pcb.source}: terminals reach GPIOs {reached}, &{knob.label} wants A on b-gpios and B on a-gpios"
 
 
 def check_trrs_crossover(pcbs: dict[str, pcbdata.Pcb], fw: dict[str, fwdt.FwPins]) -> None:
     """Straight TRRS cable: each contact joins a TX on one half to the RX on the other (§6.2)."""
     gpio = {}
     for side, pcb in pcbs.items():
-        jack = pcb.parts["J2"].pads
-        assert (jack["R2"], jack["S"]) == ("VLINK", "GND"), f"{side}: Ring2 = VLINK, Sleeve = GND"
+        jack = pcb.parts["J2"]
+        assert (jack.net("R2"), jack.net("S")) == ("VLINK", "GND"), f"{side}: Ring2 = VLINK, Sleeve = GND"
         for contact in ("T", "R1"):
-            (uart_net,) = pcb.through(jack[contact], JACK_RES)
+            (uart_net,) = pcb.through(jack.net(contact), JACK_RES)
             gpio[side, contact] = pcb.gpio(uart_net)
     for contact in ("T", "R1"):
         role = {g: r for r, g in fw["left"].uart.items()}[gpio["left", contact]]
@@ -239,6 +314,11 @@ def test_every_switch_reaches_its_keymap_slot(kind, side):
     check_switch_chain(load_pcb(kind, side), source_fw(CORE, side))
 
 
+@pytest.mark.parametrize("kind, side", pcb_sources())
+def test_knob_turn_reaches_the_firmware_the_right_way_round(kind, side):
+    check_knob_chain(load_pcb(kind, side), source_fw(CORE, side))
+
+
 @pytest.mark.parametrize("kind", pcb_kinds())
 def test_trrs_link_crosses_tx_and_rx(kind):
     check_trrs_crossover({s: load_pcb(kind, s) for s in SIDES}, {s: source_fw(CORE, s) for s in SIDES})
@@ -247,10 +327,10 @@ def test_trrs_link_crosses_tx_and_rx(kind):
 @pytest.mark.parametrize("kind, side", pcb_sources())
 def test_display_header_matches_firmware_spi(kind, side):
     pcb, fw = load_pcb(kind, side), source_fw(CORE, side)
-    header = pcb.parts["J3"].pads
+    header = pcb.parts["J3"]
     want = {"MOSI": fw.spi["mosi"].pin, "SCK": fw.spi["clk"].pin, "CS": fw.spi["cs"].pin}
     for n, name in enumerate(LAYOUT["display_part"]["header_pin_order"], start=1):
-        net = header[str(n)]
+        net = header.net(str(n))
         if name in want:
             assert pcb.gpio(net) == want[name], f"J3 pin {n} ({name}) on {net}"
         else:
@@ -274,3 +354,24 @@ def test_trrs_crossover_rejects_uncrossed_firmware():
     fw["right"] = replace(fw["right"], uart={"TX": fw["right"].uart["RX"], "RX": fw["right"].uart["TX"]})
     with pytest.raises(AssertionError):
         check_trrs_crossover({s: pcbdata.board(s) for s in SIDES}, fw)
+
+
+BACKWARDS = "wants A on b-gpios and B on a-gpios"     # check_knob_chain's own message
+
+
+def test_knob_chain_rejects_uncrossed_firmware():
+    fw = source_fw(CORE, "left")
+    straight = replace(fw, knobs=tuple(replace(k, a=k.b, b=k.a) for k in fw.knobs))
+    with pytest.raises(AssertionError, match=BACKWARDS):
+        check_knob_chain(pcbdata.board("left"), straight)
+
+
+def test_knob_chain_rejects_swapped_phase_nets():
+    """A board whose terminal A is on ENC_B and B on ENC_A. (A mirrored footprint keeps its nets: the
+    hole pattern check of test_encoder_board.py is the one that sees it.)"""
+    pcb = pcbdata.board("left")
+    encoder = pcb.encoder()
+    swapped = encoder.rewired({"A": encoder.net("B"), "B": encoder.net("A")})
+    parts = {ref: swapped if part is encoder else part for ref, part in pcb.parts.items()}
+    with pytest.raises(AssertionError, match=BACKWARDS):
+        check_knob_chain(replace(pcb, parts=parts), source_fw(CORE, "left"))

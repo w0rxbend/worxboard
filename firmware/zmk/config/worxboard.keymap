@@ -6,7 +6,10 @@
  *   thumbs:    (5,5) (5,6) (5,7) (5,8) / (5,4) (5,9) / (5,1) (5,2) (5,3) (5,10) (5,11) (5,12).
  * The inner-top keys of the EZ are the displays; their LEFT / RGHT move to layer 1.
  * Layer 1 thumbs carry the EZ's RGB keys (per-key RGB, rev B; docs/firmware.md#rgb).
- * Check with `just fw-keymap-check` (74 bindings per layer, base layer = layout.json legends).
+ * The (5,3) / (5,10) thumb keys are the push switches of the two knobs (rev C). Their rotation is
+ * the base layer's sensor-bindings, left knob first; a layer without sensor-bindings uses those.
+ * Check with `just fw-keymap-check` (74 bindings per layer, base layer = layout.json legends,
+ * knob bindings on the base layer only).
  */
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/keys.h>
@@ -50,6 +53,8 @@
                                                        &kp HOME           &kp PG_UP
                                &kp SPACE &kp BSPC      &kp END            &kp PG_DN &kp TAB &kp RET
             >;
+            /* knobs, left then right: clockwise, counter-clockwise */
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN &inc_dec_kp PG_DN PG_UP>;
         };
 
         symb {

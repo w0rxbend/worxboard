@@ -6,8 +6,8 @@ and the parts, and you solder them yourself.
 
 > [!IMPORTANT]
 > Nobody has built a board this way. The checks in this repository cover the factory files only, and
-> rev B has not been built at all ([verification.md](verification.md)). Treat this page as a plan,
-> not as a tested procedure.
+> no board of any revision has been built at all ([verification.md](verification.md)). Treat this
+> page as a plan, not as a tested procedure.
 
 ## Is it for you
 
@@ -20,15 +20,16 @@ under the part.
 | U1, RP2040 | QFN-56, 0.4 mm pitch, with a centre pad | top | paste, then hot air or a hotplate |
 | J1, USB-C socket | 16 contacts under a metal shell | top | paste, then hot air or a hotplate |
 | Y1, 12 MHz crystal | 3225, pads under the body | top | paste, then hot air or a hotplate |
-| 33 resistors and capacitors | 0402 | top | paste, or a fine iron tip and tweezers |
+| 35 resistors and capacitors | 0402 | top | paste, or a fine iron tip and tweezers |
 | 5 capacitors, the fuse F1, the diode D1 | 0603, 1206, SOD-123 | top | iron |
 | U2 to U7 | SOIC-8, SOT-23-5, SOT-23-6 | top | iron |
 | SW1, SW2, the TRRS jack J2 | surface-mount, large pads | top | iron |
 | J3, display socket | 5 through-hole pins | top | iron |
-| 37 hot-swap sockets | two large pads each | bottom | iron |
+| ENC135, rotary encoder (rev C) | 5 through-hole pins and 2 mounting lugs | top | iron |
+| 36 hot-swap sockets | two large pads each | bottom | iron |
 | 37 diodes | SOD-123 | bottom | iron |
-| 37 RGB LEDs | SK6812MINI-E, four leads, mounted through a cutout | bottom | iron |
-| 37 capacitors | 0402 | bottom | fine iron tip and tweezers |
+| 36 RGB LEDs | SK6812MINI-E, four leads, mounted through a cutout | bottom | iron |
+| 36 capacitors | 0402 | bottom | fine iron tip and tweezers |
 
 The full list, with a part number for every line, is in [bom.md](bom.md#per-half-assembled-by-jlcpcb).
 
@@ -65,19 +66,26 @@ stock on the day ([If a part is out of stock](ordering-jlcpcb.md#if-a-part-is-ou
    Inspect U1 and J1 under magnification for bridges before you go on.
 2. **J1's shell legs.** The four legs of the USB-C shell go through slots in the board. Solder them
    with the iron if the paste did not fill them: they hold the socket against the cable.
-3. **Bottom side, with the iron.** No part there has hidden contacts. Go from low to tall: the 37
-   capacitors, the 37 diodes, the 37 LEDs, then the 37 sockets.
+3. **Bottom side, with the iron.** No part there has hidden contacts. Go from low to tall: the 36
+   capacitors, the 37 diodes, the 36 LEDs, then the 36 sockets. Thumb key T3 gets only its diode,
+   D135, on the key centre.
 4. **The LEDs.** Each LED sits over its small cutout and shines up through the board. They turn
    along the chain, so they face opposite ways from row to row: check each one against the KiCad
    board. Solder each lead quickly, because the body is plastic.
-5. **J3 last.** Push the display socket in from the top and solder its five pins.
+5. **J3 and the encoder last.** Push the display socket in from the top and solder its five pins.
+   Then push the encoder in from the top at thumb key T3, until its body lies flat and both lugs
+   are through their slots, and solder all seven joints on the bottom side: five pins and two lugs.
+   Keep to Alps' limits: an iron at 350 °C at most, 3 s per joint at most, each joint once, with the
+   shaft in a detent position. Do not wash the board afterwards, and do not use water-soluble flux.
+   D135 lies between the two lugs, 4.0 mm from each lug pad: do not bridge to it.
 
 ## Test before you go on
 
 Follow the build guide from [Check the assembled PCBs](buildguide_en.md#1-check-the-assembled-pcbs)
 and [Flash and test the bare boards](buildguide_en.md#2-flash-and-test-the-bare-boards): the board
-must show up as a USB drive, every socket must register, and every LED must light. The LEDs are one
-chain, so a bad joint on one LED also darkens every LED after it.
+must show up as a USB drive, every socket must register, both encoders must turn and click, and
+every LED must light. The LEDs are one chain, so a bad joint on one LED also darkens every LED after
+it.
 
 ## What this page cannot tell you
 

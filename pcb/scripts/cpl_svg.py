@@ -28,7 +28,8 @@ NAMES = [
     (r"^USB-C", "j1-usb-c", "J1 USB-C, HRO TYPE-C-31-M-12 (C165948)"),
     (r"PJ-320D", "j2-trrs-pj320d", "J2 TRRS jack, PJ-320D (C95562)"),
     (r"^HDR-TH_5P", "j3-display-socket", "J3 display socket, 1x5 2.54 mm THT"),
-    (r"KEYBOARD-SW|CPG151101S11", "sk-hotswap-socket", "SK101-SK137 MX hot-swap socket (B.Cu)"),
+    (r"^SW-TH_EC11", "enc135-rotary-encoder", "ENC135 rotary encoder, Alps EC11E THT"),
+    (r"KEYBOARD-SW|CPG151101S11", "sk-hotswap-socket", "SK101-SK134, SK136, SK137 MX hot-swap socket (B.Cu)"),
     (r"^SOD-123F", "d101-diode-sod123f", "D101-D137 1N4148W, SOD-123F (B.Cu)"),
     (r"^SOD-123", "d1-schottky-sod123", "D1 B5819W, SOD-123"),
     (r"^SW-SMD", "sw-tact-ts1088", "SW1, SW2 TS-1088"),
@@ -129,7 +130,10 @@ def tile(res, k, fp, edge, label: str, ox: float, oy: float) -> list[str]:
         x, y = to(*res.placement.point(j1["at"]))
         g.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(r)}" fill="none" stroke="{COL["jpad"]}" stroke-width="2"/>')
     side = "B.Cu, seen from top" if res.bottom else "F.Cu"
-    stats = f"place {res.place_err:.3f} mm · terminals {res.lead_min_area:.0%} on pad"
+    # position-only pins (cpl_check's INFO line) replace the terminal figure: both overflow the tile
+    terminals = (f"pins {' '.join(res.tht_unfitted)} by position only" if res.tht_unfitted
+                 else f"terminals {res.lead_min_area:.0%} on pad")
+    stats = f"place {res.place_err:.3f} mm · {terminals}"
     if res.post_clear is not None:
         stats += f" · post clear {res.post_clear:.2f}"
     ty = oy + TILE_H - 30

@@ -30,7 +30,7 @@ fw-layouts:
 fw-layouts-check:
     python3 {{fw_scripts}}/gen_layouts.py --check
 
-# Keymap: 3 layers x 74 bindings, base layer equals the layout.json legends
+# Keymap: 3 layers x 74 bindings, base layer equals the layout.json legends and alone binds the knobs
 fw-keymap-check:
     python3 {{fw_scripts}}/check_keymap.py
 

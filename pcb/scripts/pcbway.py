@@ -39,8 +39,8 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
 import mpn  # noqa: E402
-from jlc_check import edge_bbox, natural  # noqa: E402
-from package import csv_bytes, hole_remark  # noqa: E402
+from jlc_check import edge_bbox, natural, ranges  # noqa: E402
+from package import ENCODER_REMARKS, csv_bytes, hole_remark  # noqa: E402
 
 BOM_HEADER = ["Item", "Designator", "Qty", "Manufacturer", "Manufacturer Part Number", "Description",
               "Package", "Mount", "Side", "LCSC # (alternate source)"]
@@ -301,18 +301,6 @@ def build(side: str, board_path: str, panel_pos: Path, bare_pos: Path, facts: di
             "centroid-bare-board.csv": centroid("bare"), "README.md": readme(info)}, info
 
 
-def ranges(refs) -> str:
-    """D1, D101-D137, C5, C8-C17: runs of three or more consecutive designators as a range."""
-    out, run = [], []
-    for r in sorted(set(refs), key=natural) + [None]:
-        if run and (r is None or natural(r)[0] != natural(run[-1])[0] or natural(r)[1] != natural(run[-1])[1] + 1):
-            out += [f"{run[0]}-{run[-1]}"] if len(run) >= 3 else run
-            run = []
-        if r is not None:
-            run.append(r)
-    return ", ".join(out)
-
-
 def by_line(info: dict, refs: list[str]) -> str:
     """'37 x 1N4148W D101-D137' style, one entry per BOM line, for the designators refs."""
     out = []
@@ -363,6 +351,7 @@ def readme(info: dict) -> bytes:
         "V-cut). Ship with the frame attached.",
         "J1 (USB-C) and J2 (TRRS) overhang the board edge into the milled slot on purpose.",
         tht_text,
+        *ENCODER_REMARKS,
         *pip_text,
         "Centroid: KiCad's own position file (footprint origins, KiCad rotations, no offsets added), X/Y in the "
         "Gerber frame seen from the top. Bottom-side rotations are KiCad's: seen from the bottom, a part is turned "
@@ -474,6 +463,8 @@ def readme(info: dict) -> bytes:
                                                  if fine else "") + " |",
          f"| Number of through-hole parts | {len(tht)}" + (f" ({', '.join(tht)})" if tht else "") + " |",
          "| Depanel the boards to delivery | **No** (ship in the frame; break the tabs yourself) |",
+         "| Board cleaning | **No**, if the form asks "
+         "(Alps allows no washing of ENC135; the remark says so too) |",
          "",
          "## Remark",
          "",
@@ -496,6 +487,8 @@ def readme(info: dict) -> bytes:
          "silkscreen" + (f"; **{ranges(diodes_top)}**: the cathode band at pad 1." if diodes_top else "."),
          "- **J1** (USB-C) and **J2** (TRRS): the pegs in their holes, the mouths over the board edge.",
          "- **J3**: on its five holes, on the top side.",
+         "- **ENC135** (rotary encoder): its row of three pins and its row of two pins on their holes, "
+         "the two lugs in their slots, on the top side.",
          "",
          "## Checks run on these files",
          "",

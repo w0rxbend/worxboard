@@ -8,7 +8,8 @@ stages 6, 12, 13). Stdlib + layout only.
 Parses the s-expression netlist (KiCad 10, version "E") and asserts:
   - every design.py part is present with its symbol, value, footprint and LCSC, and every
     pin sits on its design net (None = an unconnected single-pin net), and nothing else exists
-  - each of the 37 diodes has its anode on the switch/COL side and its cathode on a ROW net
+  - each of the 37 diodes has its anode on the switch/COL side and its cathode on a ROW net; the
+    switch is an MX socket, or at the encoder key the push switch of the encoder (rev C)
   - the (row, col) of every key matches §5 (`layout.keys`)
   - every GPIO net matches layout/pins.py (by RP2040 symbol pin name)
   - Tip/Ring1 reach TX/RX on the left and RX/TX on the right through 1 kΩ
@@ -16,6 +17,8 @@ Parses the s-expression netlist (KiCad 10, version "E") and asserts:
   - every RP2040 supply pin has a capacitor to GND on its net
   - the USB-C VBUS reaches only J1, D1's anode and the R5 sense divider (nothing can back-drive it),
     and the ESD arrays take their clamp reference from VSYS (U4) and VLINK (U5)
+  - one encoder sits at the encoder key: terminals A and B on the GPIOs layout/pins.py names, each
+    net with its U1 pin, its terminal and one 10k pull-up to 3V3 only; C and the lugs on GND (rev C)
   - every BOM part has a non-empty LCSC field, and none is a part this design retired
   - the matrix nets are identical to the other half (design.py, and its netlist when built)
 
@@ -46,11 +49,19 @@ sys.path.insert(0, str(ROOT))
 import layout  # noqa: E402
 from design import RETIRED, SUPPLY_PIN_NAMES, Part, design, switch_net  # noqa: E402
 from layout.display import HEADER_PIN_ORDER  # noqa: E402
-from layout.pins import PINS, TRRS  # noqa: E402
+from layout.pins import ENC_A, ENC_B, PINS, TRRS  # noqa: E402
 
 TOKEN = re.compile(r'\(|\)|"(?:[^"\\]|\\.)*"|[^\s()]+')
 MATRIX_NET = re.compile(r"^(ROW\d|COL\d|MX_\w+)$")
 UNCONNECTED = "unconnected-"
+ENC_SYMBOL = "Device:RotaryEncoder_Switch_MP"
+# A key's switch part by symbol: (column pin, switch-node pin). An MX socket, or at the encoder key the
+# push switch of the encoder (rev C)
+SWITCH_PINS = {"worxboard:SW_Push_MX": ("1", "2"), ENC_SYMBOL: ("S2", "S1")}
+# Encoder terminal -> net; the phase terminals with the GPIO that layout/pins.py gives their net
+ENC_NETS = {"A": "ENC_A", "B": "ENC_B", "C": "GND", "MP": "GND"}
+ENC_GPIOS = {"A": ENC_A, "B": ENC_B}
+ENC_PULL_UP = "10k"
 
 
 def parse(text: str) -> list:
@@ -179,23 +190,24 @@ def check_matrix(nl: Netlist, side: str) -> tuple[list[str], list[str]]:
     diode_errs, key_errs = [], []
     keys = layout.keys(side)
     by_key = {c.fields.get("Key"): c for c in nl.comps.values() if c.lib_id == "Diode:1N4148W"}
-    sockets = {c.fields.get("Key"): c for c in nl.comps.values() if c.lib_id == "worxboard:SW_Push_MX"}
-    if len(by_key) != layout.KEYS_PER_HALF or len(sockets) != layout.KEYS_PER_HALF:
-        diode_errs.append(f"{len(by_key)} diodes / {len(sockets)} sockets, want {layout.KEYS_PER_HALF}")
+    switches = {c.fields.get("Key"): c for c in nl.comps.values() if c.lib_id in SWITCH_PINS}
+    if len(by_key) != layout.KEYS_PER_HALF or len(switches) != layout.KEYS_PER_HALF:
+        diode_errs.append(f"{len(by_key)} diodes / {len(switches)} switches, want {layout.KEYS_PER_HALF}")
     rcs = set()
     for k in keys:
-        d, s = by_key.get(k.id), sockets.get(k.id)
+        d, s = by_key.get(k.id), switches.get(k.id)
         if d is None or s is None:
-            key_errs.append(f"key {k.id} has no socket/diode")
+            key_errs.append(f"key {k.id} has no switch/diode")
             continue
+        col_pin, node_pin = SWITCH_PINS[s.lib_id]
         (anode,), (cathode,) = d.pin_net("A"), d.pin_net("K")
         members = nl.nets[anode]
         sw_side = {(r, nl.comps[r].pins[p][0]) for r, p in members}
-        if anode != switch_net(k.id) or sw_side != {(d.ref, "A"), (s.ref, "2")}:
+        if anode != switch_net(k.id) or sw_side != {(d.ref, "A"), (s.ref, node_pin)}:
             diode_errs.append(f"{d.ref} anode net {anode} is not the {s.ref} switch node")
         if not re.fullmatch(r"ROW\d", cathode):
             diode_errs.append(f"{d.ref} cathode on {cathode}, not a ROW net")
-        (col,) = s.pin_net("1")
+        (col,) = s.pin_net(col_pin)
         row = int(cathode[3:]) if cathode.startswith("ROW") else -1
         if (row, col) != (k.row, f"COL{k.col}"):
             key_errs.append(f"{k.id}: ROW{row}/{col}, want ROW{k.row}/COL{k.col}")
@@ -336,6 +348,32 @@ def check_rgb(nl: Netlist, side: str) -> list[str]:
         errs.append(f"U6 EN {en}: want U1 GPIO23 with a 10k pull-down")
     if not via_resistor(nl, net("U6", "ISET") or "", "15k") >= {"GND"}:
         errs.append("U6 ISET: want 15k to GND (Ilim 0.45 A)")
+    return errs
+
+
+def check_encoder(nl: Netlist, side: str) -> list[str]:
+    """Rev C (deviations REVC), from the netlist alone: one encoder, at the layout's encoder key. Terminal A
+    is on ENC_A and B on ENC_B, C and the lugs on GND. Each phase net holds the U1 pin of the GPIO that
+    layout/pins.py gives it, its terminal and one 10k pull-up to 3V3, and nothing else."""
+    want_keys = [k.id for k in layout.keys(side) if k.encoder]
+    if len(want_keys) != 1:
+        return [f"layout names {len(want_keys)} encoder keys {want_keys}, rev C wires exactly one"]
+    encoders = [c for c in nl.comps.values() if c.lib_id == ENC_SYMBOL]
+    at_keys = sorted(c.fields.get("Key", "") for c in encoders)
+    if len(encoders) != 1 or at_keys != want_keys:
+        return [f"{len(encoders)} encoder(s) at key(s) {at_keys}, want one at {want_keys}"]
+    enc, u1 = encoders[0], nl.comps["U1"]
+    errs = [f"{enc.ref}.{terminal} on {enc.pin_net(terminal)}, want {net}"
+            for terminal, net in ENC_NETS.items() if enc.pin_net(terminal) != [net]]
+    for terminal, gpio in ENC_GPIOS.items():
+        net = ENC_NETS[terminal]
+        members = nl.nets.get(net, set())
+        want = {(enc.ref, terminal),
+                *((u1.ref, num) for num, (name, _) in u1.pins.items() if name == f"GPIO{gpio}")}
+        if not (len(want) == 2 and want <= members and len(members - want) == 1
+                and via_resistor(nl, net, ENC_PULL_UP) == {"3V3"}):
+            errs.append(f"{net} joins {sorted(members)}: want U1 GPIO{gpio}, {enc.ref}.{terminal} and one "
+                        f"{ENC_PULL_UP} pull-up to 3V3 only")
     return errs
 
 
@@ -490,7 +528,7 @@ def check_display(board: list[BoardPart], side: str) -> list[str]:
 
 
 def ref_text(refs: list[str]) -> str:
-    """SK101 or "SK101..SK137 (37 parts)": one error line per wrong value, not per designator."""
+    """SK101 or "SK101..SK137 (36 parts)": one error line per wrong value, not per designator."""
     return refs[0] if len(refs) == 1 else f"{refs[0]}..{refs[-1]} ({len(refs)} parts)"
 
 
@@ -574,6 +612,8 @@ def main(argv: list[str]) -> int:
     ck.section("RP2040 supply pins decoupled", check_decoupling(nl))
     ck.section("VBUS only J1/D1/R5; ESD references U4 VSYS, U5 VLINK", check_power(nl))
     ck.section("per-key RGB chain, VLED switch and buffer (rev B)", check_rgb(nl, side))
+    ck.section("encoder at the encoder key: A/B on their GPIOs with 10k pull-ups, C and lugs on GND (rev C)",
+               check_encoder(nl, side))
     ck.section("LCSC on every BOM part, none retired", check_lcsc(nl))
     ck.section("matrix nets identical left/right", check_mirror(nl, side, path))
     return report(ck, f"{side} ({len(nl.comps)} symbols, {len(nl.nets)} nets)")

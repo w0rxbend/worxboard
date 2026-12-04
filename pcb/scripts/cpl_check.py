@@ -21,7 +21,8 @@ and CPL y is up from the board's auxiliary origin (KiKit writes -y). Gates, per 
              with the pad names mapped where the two libraries name them differently (PIN_MAP).
   terminals  every terminal of the part (EasyEDA's lead-shape layer: the metal that gets soldered) lies
              on its KiCad pad: SMD terminals with their centre on the pad copper and >= 75 % of their
-             area on it; THT pins and shell legs wholly inside their drilled hole.
+             area on it; THT pins and shell legs wholly inside their drilled hole. A THT pin that the
+             record gives no lead shape is checked by position only: an INFO line names it.
   body       the part's body outline (EasyEDA's component-shape layer) reaches no more than 0.05 mm into
              any hole of the KiCad footprint that the part does not plug into (the hot-swap socket must
              clear the switch's Ø4 centre post: its notch wraps the post; its outline grazes a Ø1.75 peg
@@ -54,7 +55,13 @@ LEAD_AREA_MIN = 0.75     # SMD terminal area on its pad
 # on the pad, the pad 0.56 mm past its toe. The lead centre must still be on the pad
 LEAD_AREA_MIN_BY = {"C5149201": 0.55}
 HOLE_TOL = 0.02          # mm, a THT pin may touch its drill wall by rounding
+LEAD_KEPT_MIN = 0.5      # a THT lead is fit-checked only if the record's lead cutouts leave this share of it:
+                         # C370970's leave 30-150 um2 slivers of its five 0.27 mm2 signal leads
 BODY_TOL = 0.05          # mm, a body edge may graze a clearance hole (the socket's at the switch peg: 0.02)
+# Alps EC11E with push switch (rev C, ENC135): EasyEDA letters the two switch pins D and E and numbers the
+# two mounting lugs 6 and 7; KiCad names them S2, S1 and MP. A, B and C are the same in both. With A, C, B
+# on their holes, D lies straight across the body from A, which is KiCad's S2, and E across from B (S1)
+EC11E_PINS = {"D": {"S2"}, "E": {"S1"}, "6": {"MP"}, "7": {"MP"}}
 # JLC pad name -> the KiCad pad names it may land on, where the libraries differ (by LCSC number)
 PIN_MAP: dict[str, dict[str, set[str]]] = {
     "C165948": {"A1B12": {"A1", "B12"}, "B1A12": {"B1", "A12"}, "A4B9": {"A4", "B9"},
@@ -62,6 +69,8 @@ PIN_MAP: dict[str, dict[str, set[str]]] = {
     # PJ-320D: EasyEDA numbers the contacts, KiCad names them. With both peg holes aligned the pads
     # coincide as 1 = S (alone on its side), 4 = T, 3 = R1, 2 = R2 (0.1 mm along the axis)
     "C95562": {"1": {"S"}, "2": {"R2"}, "3": {"R1"}, "4": {"T"}},
+    "C470754": EC11E_PINS,      # EC11E15244B2
+    "C370970": EC11E_PINS,      # EC11E15244G1, its second source: the same pads under another package name
 }
 
 
@@ -200,6 +209,7 @@ class Result:
     body_clear: float | None = None  # least clearance from the body to a foreign hole wall
     post_clear: float | None = None  # clearance to the largest foreign hole (the switch's centre post)
     placement: Placement | None = None
+    tht_unfitted: list[str] = field(default_factory=list)   # THT pins with no lead shape to fit (info)
 
 
 def names_ok(lcsc: str, jlc: str, kicad: str) -> bool:
@@ -256,14 +266,17 @@ def check_part(ref: str, lcsc: str, fp: dict, k: KFoot, pl: Placement) -> Result
     # terminals
     jpads = [(q, Polygon(q["poly"])) for q in fp["pads"]]
     cut = unary_union([Polygon(c) for c in fp["lead_cutouts"]]) if fp["lead_cutouts"] else None
+    fitted = set()                   # id() of every JLC pad with a lead to check (most of it kept)
     for lead in fp["leads"]:
-        lp = Polygon(lead)
+        lp = whole = Polygon(lead)
         if cut is not None:
             lp = lp.difference(cut)
         if lp.is_empty or lp.area < 1e-6:
             continue
         c = lp.centroid
         owner = min(jpads, key=lambda qp: qp[1].distance(c))[0]
+        if lp.area >= LEAD_KEPT_MIN * whole.area:
+            fitted.add(id(owner))
         placed = affine_transform(lp, A)
         pc = placed.centroid
         cands = [p for p in k.pads if names_ok(lcsc, owner["num"], p.num) and (p.copper or p.hole)]
@@ -288,6 +301,7 @@ def check_part(ref: str, lcsc: str, fp: dict, k: KFoot, pl: Placement) -> Result
             if not kp.copper.contains(pc) or frac < LEAD_AREA_MIN_BY.get(lcsc, LEAD_AREA_MIN):
                 r.errors.append(f"terminal {owner['num']} {frac:.0%} on KiCad pad {kp.num}, centre "
                                 f"{'on' if kp.copper.contains(pc) else 'off'} the pad")
+    r.tht_unfitted = [q["num"] for q in jtht if id(q) not in fitted]
     # body: clear of every hole of the footprint the part does not plug into
     if fp["body"]:
         body = unary_union([Polygon(b).buffer(0) for b in fp["body"]])
@@ -349,6 +363,10 @@ def check_cpl(board_path: str, bom_path: str, cpl_path: str, fps: dict, quiet: b
                   f"{max(x.place_err for x in rs):6.3f} {rs[0].anchor:12} {max(x.pad_offset for x in rs):5.2f} "
                   f"{max(x.lead_worst for x in rs):5.2f} {min(x.lead_min_area for x in rs):5.0%} "
                   f"{(f'{min(bc):6.3f}' if bc else '     -')} {(f'{min(pc):5.2f}' if pc else '    -')}")
+    for res in results:
+        if res.tht_unfitted:
+            print(f"INFO  {res.ref} ({res.lcsc}): THT pins {' '.join(res.tht_unfitted)} have no lead shape "
+                  "in JLC's record: position checked, hole fit not")
     for e in errors:
         print(f"FAIL  {e}")
     bad = sum(1 for r in results if r.errors)

@@ -7,11 +7,15 @@ Checks every core artifact present under the output directory (CI builds one row
 runs this in the two core jobs); at least one must be there:
 - both core rows: one portrait orientation (90 or 270 degrees) is selected and the rotating
   flush (src/worx_display_rotation.c) is linked
-- both core rows, per-key RGB (docs/firmware.md#rgb): the zmk,underglow strip is a 37-LED GRB
+- both core rows, per-key RGB (docs/firmware.md#rgb): the zmk,underglow strip is a 36-LED GRB
   ws2812 PIO strip on PIO0 at the RGB_DATA GPIO, a zmk,ext-power-generic node switches the RGB_EN
   GPIO (layout/pins.py), underglow drives ext-power and does not turn off when idle, BRT_MAX is
   at most BRT_CAP, the bit timing is inside the SK6812MINI-E datasheet window, and the strip,
   ext-power and rgb_ug behaviour (which the central relays) are linked
+- both core rows, rotary encoders (rev C, docs/firmware.md#knobs): the half's own alps,ec11 node is
+  the only one enabled, its a-gpios / b-gpios are the ENC_B / ENC_A GPIOs (layout/pins.py) with
+  pull-ups, steps and triggers-per-rotation fit the part, both halves list the knobs in one order
+  (left, right), the driver has an interrupt trigger, and the driver and the sensor code are linked
 - right peripheral: its link map has no zmk_ble_ (or battery) symbols, the custom screen is in,
   its LVGL heap is at least CUSTOM_HEAP, and its FLASH use grew less than FLASH_BUDGET over the
   seed build (zmk @ 4dd95d78)
@@ -38,7 +42,7 @@ _spec = importlib.util.spec_from_file_location("worxboard_pins", PINS_PY)
 pins = sys.modules[_spec.name] = importlib.util.module_from_spec(_spec)   # @dataclass looks it up
 _spec.loader.exec_module(pins)
 BRT_CAP = 8                # %, CONFIG_ZMK_RGB_UNDERGLOW_BRT_MAX in the board *_defconfig files
-LED_COUNT = 37             # SK6812MINI-E per half, one per key (layout/leds.py CHAIN)
+LED_COUNT = 36             # SK6812MINI-E per half: every key but the knob (layout/leds.py CHAIN)
 GRB = [2, 1, 3]            # LED_COLOR_ID_GREEN, _RED, _BLUE
 RGB_KCONFIG = ("CONFIG_ZMK_RGB_UNDERGLOW", "CONFIG_WS2812_STRIP_RPI_PICO_PIO", "CONFIG_ZMK_EXT_POWER",
                "CONFIG_ZMK_RGB_UNDERGLOW_EXT_POWER")
@@ -49,10 +53,27 @@ SK6812_NS = {"T0H": (250, 400), "T1H": (700, 1000), "T0L": (800, None), "T1L": (
 RGB_SYMBOLS = ("ws2812_led_strip_update_rgb", "ext_power_generic_init", "zmk_rgb_underglow_init",
                "behavior_rgb_underglow_driver_api")
 
+# Rotary encoders (rev C): one Alps EC11E15244B2 per half at thumb key T3, 15 pulses and 30 detents
+# per turn. A knob's index is its place in zmk,keymap-sensors: left, then right, on both halves
+ENCODER = {LEFT: "left_encoder", RIGHT: "right_encoder"}
+# The driver's own trigger mode is none: the build passes and the knob is dead
+ENCODER_KCONFIG = ("CONFIG_ZMK_KEYMAP_SENSORS", "CONFIG_EC11", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD")
+PULL_UP = 0x10             # GPIO_ACTIVE_HIGH | GPIO_PULL_UP (zephyr/dt-bindings/gpio/gpio.h)
+ENCODER_STEPS = 60         # edges per turn, 4 per pulse: the driver reports 360 / steps degrees per edge
+ENCODER_DETENTS = 30       # triggers-per-rotation: one binding press per detent
+ENCODER_SYMBOLS = ("ec11_trigger_set", "zmk_sensors_init")
+
 
 def kconfig(bdir: Path) -> dict[str, str]:
     lines = (bdir / ".config").read_text().splitlines()
     return dict(line.split("=", 1) for line in lines if line.startswith("CONFIG_"))
+
+
+def link_errors(what: str, symbols: tuple[str, ...], bdir: Path) -> list[str]:
+    """Kconfig and the devicetree can be right and the code still left out: look in the link map."""
+    link_map = (bdir / "zmk.map").read_text()
+    missing = [s for s in symbols if not re.search(rf"\b{s}\b", link_map)]
+    return [f"{what} not linked ({', '.join(missing)} missing)"] if missing else []
 
 
 def check_display(name: str, bdir: Path) -> list[str]:
@@ -61,11 +82,7 @@ def check_display(name: str, bdir: Path) -> list[str]:
     rotations = [angle for angle in (90, 270) if cfg.get(f"CONFIG_WORXBOARD_DISPLAY_ROTATION_{angle}") == "y"]
     if len(rotations) != 1:
         errors.append(f"{name}: select exactly one display rotation (90 or 270 degrees)")
-    link_map = (bdir / "zmk.map").read_text()
-    missing = [s for s in ROTATION_SYMBOLS if not re.search(rf"\b{s}\b", link_map)]
-    if missing:
-        errors.append(f"{name}: display rotation not linked ({', '.join(missing)} missing)")
-    return errors
+    return errors + link_errors(f"{name}: display rotation", ROTATION_SYMBOLS, bdir)
 
 
 def dt_nodes(dts: str) -> list[dict]:
@@ -91,6 +108,12 @@ def cells(node: dict, prop: str) -> list:
     """`< &gpio0 0x16 0x0 >` -> ['&gpio0', 22, 0]; [] when the property is missing."""
     raw = node["props"].get(prop, "").replace("<", " ").replace(">", " ").replace(",", " ")
     return [tok if tok.startswith("&") else int(tok, 0) for tok in raw.split()]
+
+
+def prop_errors(what: str, node: dict, want: dict[str, list]) -> list[str]:
+    """One error per property of the node whose cells are not the wanted ones."""
+    return [f"{what} {prop} is {cells(node, prop)}, want {value}"
+            for prop, value in want.items() if cells(node, prop) != value]
 
 
 def okay(node: dict | None, compatible: str) -> bool:
@@ -142,18 +165,41 @@ def check_rgb(name: str, bdir: Path) -> list[str]:
         if not (okay(pio, "worldsemi,ws2812-rpi_pico-pio") and "pio0" in pio["parent"]["labels"]):
             errors.append(f"{name}: the underglow strip is not a ws2812-rpi_pico-pio strip on &pio0")
         want = {"chain-length": [LED_COUNT], "gpios": ["&gpio0", pins.RGB_DATA, 0], "color-mapping": GRB}
-        errors += [f"{name}: underglow strip {prop} is {cells(strip, prop)}, want {value}"
-                   for prop, value in want.items() if cells(strip, prop) != value]
+        errors += prop_errors(f"{name}: underglow strip", strip, want)
         errors += waveform_errors(name, pio, strip)
     ext = [n for n in nodes if okay(n, "zmk,ext-power-generic")]
     if [cells(n, "control-gpios") for n in ext] != [["&gpio0", pins.RGB_EN, 0]]:
         errors.append(f"{name}: want one zmk,ext-power-generic node on GP{pins.RGB_EN}, active high")
+    return errors + link_errors(f"{name}: RGB", RGB_SYMBOLS, bdir)
 
-    link_map = (bdir / "zmk.map").read_text()
-    missing = [s for s in RGB_SYMBOLS if not re.search(rf"\b{s}\b", link_map)]
-    if missing:
-        errors.append(f"{name}: RGB not linked ({', '.join(missing)} missing)")
-    return errors
+
+def knob_errors(name: str, nodes: list[dict]) -> list[str]:
+    """The half's own knob is the only one enabled, on the crossed phase GPIOs with pull-ups."""
+    knobs = [n for n in nodes if okay(n, "alps,ec11")]
+    if [n["labels"] for n in knobs] != [[ENCODER[name]]]:
+        return [f"{name}: want &{ENCODER[name]} as the only enabled alps,ec11 node"]
+    # a-gpios is terminal B: ZMK counts "B leads A" as clockwise, the part turns clockwise with A leading
+    want = {"a-gpios": ["&gpio0", pins.ENC_B, PULL_UP], "b-gpios": ["&gpio0", pins.ENC_A, PULL_UP],
+            "steps": [ENCODER_STEPS]}
+    return prop_errors(f"{name}: encoder", knobs[0], want)
+
+
+def sensor_list_errors(name: str, nodes: list[dict]) -> list[str]:
+    """Both halves list both knobs in one order: the central uses the peripheral's index as it comes."""
+    sensor_lists = [n for n in nodes if okay(n, "zmk,keymap-sensors")]
+    if len(sensor_lists) != 1:
+        return [f"{name}: want one zmk,keymap-sensors node, found {len(sensor_lists)}"]
+    want = {"sensors": [f"&{label}" for label in ENCODER.values()],
+            "triggers-per-rotation": [ENCODER_DETENTS]}
+    return prop_errors(f"{name}: zmk,keymap-sensors", sensor_lists[0], want)
+
+
+def check_encoder(name: str, bdir: Path) -> list[str]:
+    cfg = kconfig(bdir)
+    errors = [f"{name}: {key} is not set" for key in ENCODER_KCONFIG if cfg.get(key) != "y"]
+    nodes = dt_nodes((bdir / "zephyr.dts").read_text())
+    errors += knob_errors(name, nodes) + sensor_list_errors(name, nodes)
+    return errors + link_errors(f"{name}: encoder", ENCODER_SYMBOLS, bdir)
 
 
 def check_right(out: Path, bdir: Path) -> list[str]:
@@ -189,11 +235,12 @@ def main(argv: list[str]) -> int:
 
     for name in present:
         bdir = out / name / "zephyr"
-        found = check_display(name, bdir) + check_rgb(name, bdir)
+        found = check_display(name, bdir) + check_rgb(name, bdir) + check_encoder(name, bdir)
         if name == RIGHT:
             found += check_right(out, bdir)
         if not found:
             what = f"portrait display, {LED_COUNT}-LED RGB strip with ext-power, SK6812 timing, BRT_MAX <= {BRT_CAP}"
+            what += f", EC11 knob on GP{pins.ENC_A}/GP{pins.ENC_B}"
             what += ", no zmk_ble_/zmk_battery_ symbols" if name == RIGHT else ""
             print(f"{name}: {what}")
         errors += found

@@ -64,6 +64,8 @@ LCSC = {
     "C25756": ("15 kΩ 0402 (U6 current limit)", "[J]", False),
     "C25117": ("470 Ω 0402 (LED data and UART series)", "[J]", False),
     "C27985230": ("1×5 2.54 mm female socket, 5.0 mm, **THT** (display, G1)", "[J], G1", True),
+    "C470754": ("Alps Alpine EC11E15244B2 rotary encoder with push switch, 20 mm D shaft, **THT** "
+                "(rev C; second source EC11E15244G1, C370970)", "[J]", True),
 }
 # Parts kept out of the JLC BOM/CPL (reference prefix -> what it is, why)
 NOT_ASSEMBLED = {
@@ -72,7 +74,9 @@ NOT_ASSEMBLED = {
     "H": ("M2.5 mounting holes, NPTH Ø2.7", "drilled"),
     "STAB_": ("2u stabiliser holes (board-only footprint, no symbol)", "drilled"),
 }
+BOARD_ONLY = "STAB_"         # reference prefix of the footprints that have no part in design.py
 MAX_NETS = 8                 # a part with more nets links to the pin table instead
+SOCKET_REF, ENCODER_REF = "SK", "ENC"   # a key's switch part: its socket, or the encoder of an encoder key
 
 
 def _mm(v: float, nd: int = 3) -> str:
@@ -97,6 +101,11 @@ def _table(head: list[str], rows: list[list[str]]) -> list[str]:
 
 def _pos(f) -> str:
     return f"({_mm(f.x, 2)}, {_mm(f.y, 2)}) {_mm(f.rot, 1)}°"
+
+
+def _side(ref: str) -> str:
+    """`top` or `**bottom**`, as in the BOM: the side `ref` sits on, the same on both boards."""
+    return _side_cell(1, len(_bottom_refs([ref])))
 
 
 def _nets(part) -> list[str]:
@@ -170,20 +179,23 @@ def pinout(d: dict) -> str:
         rows.append([str(i), fn, f"`{net}`", g, _xy(xy), _xy(left)])
     out += _table(["Pin", "Function", "Net", "GPIO", "Right frame (mm)", "Left frame (mm)"], rows)
 
+    fl, fr = PCB.footprints("left"), PCB.footprints("right")
+    dl = {p.ref: p for p in PCB.design("left")}
+    dr = {p.ref: p for p in PCB.design("right")}
+    encoders = [p for p in dl.values() if p.ref.startswith(ENCODER_REF)]
     out += ["", "## Part positions", "",
             "Footprint origins as placed in the committed boards (`pcb/<side>/worxboard-<side>.kicad_pcb`), "
             "KiCad frame of each half in mm (+y towards the user). The left half is the mirror image "
             f"(x_L = {_mm(d['mirror_x'])} − x_R) except where the board needed otherwise: the left RP2040 and "
             "flash are turned 180° and moved (deviations WS2b-1, WS2b-2), so the passives around them differ too. "
-            "All of these parts are on the top side. Key sockets and diodes are listed in "
-            "[matrix.md](matrix.md#sockets-and-diodes).", ""]
-    fl, fr = PCB.footprints("left"), PCB.footprints("right")
-    dl = {p.ref: p for p in PCB.design("left")}
-    dr = {p.ref: p for p in PCB.design("right")}
+            "Key sockets and diodes are listed in [matrix.md](matrix.md#sockets-and-diodes)."
+            + "".join(f" The encoder `{p.ref}` is not a mirror image either: its shaft stands on the centre "
+                      f"of key {p.key} on both halves, and the origin listed here is its pad A."
+                      for p in encoders), ""]
     rows = []
     for ref in sorted(dl, key=PCB.ref_key):
-        if dl[ref].group == "MATRIX":
-            continue
+        if dl[ref].group == "MATRIX" and not ref.startswith(ENCODER_REF):
+            continue                     # sockets and diodes: matrix.md; the holes follow below
         nl, nr = _nets(dl[ref]), _nets(dr[ref])
         if len(nl) > MAX_NETS:
             nets = "[RP2040 pins](#rp2040-pins)"
@@ -191,8 +203,8 @@ def pinout(d: dict) -> str:
             nets = ", ".join(f"`{n}`" for n in nl)
         else:
             nets = "left " + ", ".join(f"`{n}`" for n in nl) + "; right " + ", ".join(f"`{n}`" for n in nr)
-        rows.append([f"`{ref}`", dl[ref].value, nets, _pos(fl[ref]), _pos(fr[ref])])
-    out += _table(["Ref", "Value", "Nets", "Left (x, y) rot", "Right (x, y) rot"], rows)
+        rows.append([f"`{ref}`", dl[ref].value, nets, _side(ref), _pos(fl[ref]), _pos(fr[ref])])
+    out += _table(["Ref", "Value", "Nets", "Side", "Left (x, y) rot", "Right (x, y) rot"], rows)
 
     out += ["", "## Mounting holes", "",
             f"M2.5 NPTH Ø{_mm(d['hole']['drill'])}, copper and component keepout Ø{_mm(d['hole']['keepout'])}. "
@@ -210,13 +222,19 @@ def _grid(keys: list[dict]) -> dict[tuple[int, int], dict]:
 
 def matrix(d: dict) -> str:
     p = d["pins"]
+    parts = PCB.design("left")           # the matrix references are the same on both PCBs
+    encoders = [e for e in parts if e.ref.startswith(ENCODER_REF)]
     out = [BANNER, "", "# Key matrix", "",
            "Each half has a 6 × 7 diode matrix, `col2row`: the diode anode is on the switch/column side and "
            "the cathode on the ROW net. Diodes are 1N4148W (SOD-123) on the bottom side next to each "
-           "hot-swap socket. Both PCBs share **one** matrix netlist: `COLn` is physical column Cn "
+           "hot-swap socket" + (", and on the key centre under an encoder" if encoders else "") + ". "
+           "Both PCBs share **one** matrix netlist: `COLn` is physical column Cn "
            "(C0 outer, C6 inner) on both halves.", "",
            f"- Keys per half: **{len(d['sides']['left']['keys'])}**, total "
            f"**{sum(len(d['sides'][s]['keys']) for s in SIDES)}**.",
+           *(f"- Key {e.key} is the push switch of the rotary encoder `{e.ref}` on both halves: it has no "
+             "hot-swap socket and no LED. The rotation is not in the matrix: its two phases have their own "
+             "GPIOs ([pinout.md](pinout.md#rp2040-pins))." for e in encoders),
            f"- Slot (R{DISPLAY_RC[0]}, C{DISPLAY_RC[1]}) is the display on both halves and is not mapped.",
            "- Legends are the ZMK base layer (QMK `ergodox_ez` layer 0; LEFT/RGHT moved to layer 1).", ""]
 
@@ -259,19 +277,22 @@ def matrix(d: dict) -> str:
 
     out += ["## Sockets and diodes", "",
             "Each key has a Kailh hot-swap socket `SK` and a diode `D` on the bottom side, numbered from 101 in "
-            "`layout` key order (deviation WS2a-1). The references are the same on both PCBs; the diode anode is on "
+            "`layout` key order (deviation WS2a-1). "
+            + (f"An encoder key has the encoder `{ENCODER_REF}` on the top side in place of the socket, "
+               "under the same number. " if encoders else "")
+            + "The references are the same on both PCBs; the diode anode is on "
             "the switch net `MX_<key>`, the cathode on the row.", ""]
     keys_l = {k["id"]: k for k in d["sides"]["left"]["keys"]}
     keys_r = {k["id"]: k for k in d["sides"]["right"]["keys"]}
-    parts = PCB.design("left")
-    sockets = {p.key: p for p in parts if p.ref.startswith("SK")}
+    switches = {p.key: p for p in parts if p.ref.startswith((SOCKET_REF, ENCODER_REF))}
     diodes = {p.key: p for p in parts if p.group == "MATRIX" and p.ref.startswith("D")}
     rows = []
-    for kid, sk in sockets.items():
+    for kid, sw in switches.items():
         kl = keys_l[kid]
-        rows.append([kid, f"`{sk.ref}`", f"`{diodes[kid].ref}`", f"`ROW{kl['row']}`", f"`COL{kl['col']}`",
+        rows.append([kid, f"`{sw.ref}`", f"`{diodes[kid].ref}`", f"`ROW{kl['row']}`", f"`COL{kl['col']}`",
                      _code(kl["legend"]), _code(keys_r[kid]["legend"])])
-    out += _table(["Key", "Socket", "Diode", "Row", "Column", "Left legend", "Right legend"], rows) + [""]
+    out += _table(["Key", "Switch part", "Diode", "Row", "Column", "Left legend", "Right legend"],
+                  rows) + [""]
 
     out += ["## Keymap order", "",
             "Bindings in `worxboard.keymap`, the transform `map` and the physical layout all follow this order "
@@ -292,7 +313,7 @@ def _bottom_refs(refs: list[str]) -> list[str]:
     left, right = (PCB.footprints(s) for s in SIDES)
     differ = [r for r in refs if left[r].side != right[r].side]
     if differ:
-        raise SystemExit(f"bom: {differ} sit on different sides of the two boards")
+        raise SystemExit(f"docs: {differ} sit on different sides of the two boards")
     return [r for r in refs if left[r].side == "bottom"]
 
 
@@ -304,13 +325,19 @@ def _side_cell(total: int, bottom: int) -> str:
 
 
 def _check_boards() -> None:
-    """Every design part is on both boards with its value and footprint (the docs follow the boards)."""
+    """Every design part is on both boards with its value and footprint, and every board part but the
+    board-only footprints is in the design (the docs follow the boards)."""
     for s in SIDES:
         fps = PCB.footprints(s)
-        for p in PCB.design(s):
+        parts = PCB.design(s)
+        for p in parts:
             f = fps.get(p.ref)
             if f is None or (f.value, f.lib) != (p.value, p.footprint):
-                raise SystemExit(f"bom: {s} {p.ref} differs between design.py and the board: {f}")
+                raise SystemExit(f"docs: {s} {p.ref} differs between design.py and the board: {f}")
+        refs = {p.ref for p in parts}
+        extra = [r for r in sorted(fps, key=PCB.ref_key) if r not in refs and not r.startswith(BOARD_ONLY)]
+        if extra:
+            raise SystemExit(f"docs: the {s} board has parts design.py does not: {', '.join(extra)}")
 
 
 def _refs(refs: list[str]) -> str:
@@ -328,7 +355,6 @@ def _refs(refs: list[str]) -> str:
 
 
 def bom_assembled() -> list[str]:
-    _check_boards()
     groups: dict[tuple[str, str, str], list[str]] = {}
     for p in PCB.design("left"):
         if p.in_bom and not p.dnp:
@@ -347,21 +373,19 @@ def bom_assembled() -> list[str]:
     return out + ["", f"{len(rows)} BOM lines, {n} parts per half, {bottom_total} of them on the bottom side."]
 
 
-def bom_excluded(d: dict) -> list[str]:
+def bom_excluded() -> list[str]:
     fps = PCB.footprints("left")
-    nets = {p.ref: p.value for p in PCB.design("left")}
-    gpio = {g["net"]: f"GP{_gpio_no(g['name'])}" for g in d["pins"]["gpio"] if g["net"] and g["name"].startswith("GPIO")}
     rows = []
     for prefix, (what, why) in NOT_ASSEMBLED.items():
         refs = sorted((r for r in fps if r.startswith(prefix)), key=PCB.ref_key)
-        if prefix == "TP":                      # test pads are named after their net (spares: TPn = GPn)
-            what += ": " + ", ".join(f"{r} {gpio[nets[r]] if nets[r] == r else f'`{nets[r]}`'}" for r in refs)
+        if prefix == "TP":                      # the value of a test pad is its net
+            what += ": " + ", ".join(f"{r} `{fps[r].value}`" for r in refs)
         rows.append([_refs(refs), str(len(refs)), what, why])
     return _table(["Designators", "Qty", "What", "Why"], rows)
 
 
-def bom(d: dict, text: str) -> str:
-    blocks = {"bom_assembled": bom_assembled, "bom_excluded": lambda: bom_excluded(d)}
+def bom(text: str) -> str:
+    blocks = {"bom_assembled": bom_assembled, "bom_excluded": bom_excluded}
     found = set()
 
     def fill(m: re.Match) -> str:
@@ -375,8 +399,9 @@ def bom(d: dict, text: str) -> str:
 
 
 def outputs() -> dict[Path, str]:
+    _check_boards()          # first: a board that lags design.py stops here with its reason, not on a lookup
     d = json.loads(LAYOUT_JSON.read_text())
-    return {PINOUT_MD: pinout(d), MATRIX_MD: matrix(d), BOM_MD: bom(d, BOM_MD.read_text())}
+    return {PINOUT_MD: pinout(d), MATRIX_MD: matrix(d), BOM_MD: bom(BOM_MD.read_text())}
 
 
 def main(argv: list[str]) -> int:

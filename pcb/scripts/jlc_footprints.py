@@ -43,8 +43,8 @@ API = "https://lceda.cn/api/products/{}/components?version=6.4.7"
 LCSC_API = "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode={}"
 UA = {"User-Agent": USER_AGENT}    # mpn.py's generic browser: no project name goes to outside services
 OUT = HERE / "jlc_footprints.json"
-# Fallbacks named in design.py / docs (socket, crystal, display socket): checked so a swap stays safe
-FALLBACKS = ["C49352235", "C49304726", "C9002", "C46061764"]
+# Fallbacks named in design.py / docs (socket, crystal, display socket, encoder): checked so a swap stays safe
+FALLBACKS = ["C49352235", "C49304726", "C9002", "C46061764", "C370970"]
 LAYER = {"1": "top", "2": "bottom", "11": "multi"}
 ARC_STEP = math.radians(10)
 

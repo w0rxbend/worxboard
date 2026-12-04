@@ -4,6 +4,8 @@
   pcb/lib/worxboard.pretty/SW_MX_Hotswap_Kailh.kicad_mod   Kailh CPG151101S11 MX hot-swap socket
   pcb/lib/worxboard.pretty/Stab_MX_2u.kicad_mod            MX 2u plate-stabiliser NPTHs (board only)
   pcb/lib/worxboard.pretty/LED_SK6812MINI-E_ReverseMount.kicad_mod   rev B per-key LED (from stock)
+  pcb/lib/worxboard.pretty/RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm.kicad_mod
+                                                           rev C T3 encoder (from stock)
   pcb/lib/worxboard.kicad_sym                              SW_Push_MX, SY6280AAC symbols
 
 Hot-swap geometry follows the CPG151101S11 datasheet and ceoloide `switch_mx` (MIT,
@@ -46,6 +48,27 @@ CRTYD_MARGIN = 0.25
 STOCK_LED = Path("/usr/share/kicad/footprints/LED_SMD.pretty/LED_SK6812MINI-E_3.2x2.8mm_P1.5mm_ReverseMount.kicad_mod")
 LED_NAME = "LED_SK6812MINI-E_ReverseMount"
 LED_PAD_X, LED_PAD_SHIFT = 2.725, 0.1
+# Rev C encoder (docs/deviations.md REVC): KiCad's stock Alps EC11E footprint under its stock name,
+# origin on pad A, from the same image. The copy has
+#  - the five signal drills at 1.1 mm (stock 1.0, which JLC may finish at 0.92: the terminals are 0.9 +-0.1);
+#  - the two lug slots at 3.0 x 1.5 mm in 3.4 x 2.0 mm pads (stock 2.8 x 1.5 in 3.2 x 2.0: JLC asks for a
+#    plated slot at least twice as long as wide, and its own footprint for the part has 3.0 x 1.5);
+#  - a cross-shaped courtyard, the stock F.Fab body and the pads each grown by CRTYD_MARGIN (the stock
+#    rectangle, x -1.5..16 and y -4.6..9.6, overlaps the courtyard of mounting hole H1);
+#  - no 3D model (the pinned image has none for it; the case fit reads layout/encoder.py).
+STOCK_ENC = Path("/usr/share/kicad/footprints/Rotary_Encoder.pretty",
+                 "RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm.kicad_mod")
+ENC_NAME = STOCK_ENC.stem
+ENC_DESCR = ("worxboard: stock footprint, signal drills 1.1 mm, lug slots 3.0 x 1.5 mm, cross courtyard, "
+             "no 3D model. Alps EC11E rotary encoder with push switch, vertical, 20 mm shaft (Alps Alpine "
+             "EC11E15244B2, LCSC C470754; second source EC11E15244G1, C370970), "
+             "https://tech.alpsalpine.com/e/products/detail/EC11E15244B2/")
+ENC_SIGNAL_PADS, ENC_LUG_PADS = 5, 2             # A, B, C, S1, S2 and the two MP lugs
+ENC_SIGNAL_DRILL = 1.1
+ENC_LUG_PAD, ENC_LUG_SLOT = (3.4, 2.0), (3.0, 1.5)
+ENC_CRTYD_BODY = (1.25, -3.55, 13.75, 8.55)      # x0, y0, x1, y1 in the footprint frame
+ENC_CRTYD_PINS = (-1.25, -1.25, 15.75, 6.25)     # the A-C-B and S2-S1 pad columns: one bar across the body
+ENC_CRTYD_LUGS = (5.55, -4.35, 9.45, 9.35)       # the two lug pads: one bar along the body
 # MX 2u stabiliser (long axis along x)
 STAB_X = 11.938
 STAB_TOP = (-6.985, 3.05)                      # y, diameter (wire end)
@@ -134,6 +157,52 @@ def sk6812mini_e() -> str | None:
                         '(descr "worxboard: stock footprint, pads moved 0.1 mm out (>= 0.3 mm to the cutout). RGB LED with integrated controller', 1)
 
 
+def _cross(body: tuple, across: tuple, along: tuple) -> list[tuple[float, float]]:
+    """Outline of a rectangle joined with a wider bar across it and a taller bar along it, each given as
+    (x0, y0, x1, y1): 20 corners, from the top left of the bar along it."""
+    bx0, by0, bx1, by1 = body
+    ax0, ay0, ax1, ay1 = across
+    lx0, ly0, lx1, ly1 = along
+    return [(lx0, ly0), (lx1, ly0), (lx1, by0), (bx1, by0), (bx1, ay0), (ax1, ay0), (ax1, ay1), (bx1, ay1),
+            (bx1, by1), (lx1, by1), (lx1, ly1), (lx0, ly1), (lx0, by1), (bx0, by1), (bx0, ay1), (ax0, ay1),
+            (ax0, ay0), (bx0, ay0), (bx0, by0), (lx0, by0)]
+
+
+def _poly(points: list[tuple[float, float]], layer: str, width: float, name: str) -> str:
+    pts = " ".join(f"(xy {_f(x)} {_f(y)})" for x, y in points)
+    return (f'\t(fp_poly (pts {pts}) (stroke (width {width}) (type solid)) (fill no) (layer "{layer}")'
+            f' (uuid "{_u(name, layer, "poly")}"))\n')
+
+
+def _edit(text: str, pattern: str, new: str, count: int) -> str:
+    """The stock encoder footprint with every match of `pattern` replaced by `new`; it must have `count`."""
+    text, found = re.subn(pattern, lambda _: new, text, flags=re.MULTILINE)
+    if found != count:
+        raise SystemExit(f"{STOCK_ENC.name}: expected {count} x {pattern!r}, found {found}")
+    return text
+
+
+def ec11e() -> str | None:
+    """The stock Alps EC11E footprint with wider signal drills and lug slots, a cross-shaped courtyard and
+    no 3D model (None outside the container)."""
+    if not STOCK_ENC.is_file():
+        return None
+    text = STOCK_ENC.read_text()
+    text = _edit(text, r'^\t\(descr "[^"\n]*"\)$', f'\t(descr "{ENC_DESCR}")', 1)
+    text = _edit(text, r"^\t\t\(drill 1\)$", f"\t\t(drill {_f(ENC_SIGNAL_DRILL)})", ENC_SIGNAL_PADS)
+    text = _edit(text, r"^\t\t\(size 3\.2 2\)\n\t\t\(drill oval 2\.8 1\.5\)$",
+                 f"\t\t(size {_f(ENC_LUG_PAD[0])} {_f(ENC_LUG_PAD[1])})\n"
+                 f"\t\t(drill oval {_f(ENC_LUG_SLOT[0])} {_f(ENC_LUG_SLOT[1])})", ENC_LUG_PADS)
+    stock_edge = (r'\t\(fp_line\n\t\t\(start [^)]*\)\n\t\t\(end [^)]*\)\n'
+                  r'\t\t\(stroke\n(?:\t\t\t.*\n)*\t\t\)\n'
+                  r'\t\t\(layer "F\.CrtYd"\)\n\t\t\(uuid "[^"]*"\)\n\t\)\n')
+    cross = _poly(_cross(ENC_CRTYD_BODY, ENC_CRTYD_PINS, ENC_CRTYD_LUGS), "F.CrtYd", 0.05, ENC_NAME)
+    text = _edit(text, f"(?:{stock_edge}){{4}}", cross, 1)      # the stock rectangle: four lines in a row
+    if text.count('(layer "F.CrtYd")') != 1:
+        raise SystemExit(f"{STOCK_ENC.name}: more courtyard items than the four lines of the stock rectangle")
+    return _edit(text, r'^\t\(model "[^"\n]*"\n(?:\t\t.*\n)*\t\)\n', "", 1)
+
+
 def _prop(name: str, value: str, y: float, hide: bool = True) -> str:
     h = " (hide yes)" if hide else ""
     return f'\t\t(property "{name}" "{value}" (at 0 {_f(y)} 0){h} (effects (font (size 1.27 1.27))))\n'
@@ -193,9 +262,9 @@ def main() -> int:
     out = {PRETTY / "SW_MX_Hotswap_Kailh.kicad_mod": mx_hotswap(),
            PRETTY / "Stab_MX_2u.kicad_mod": stab_2u(),
            LIB / "worxboard.kicad_sym": symbols()}
-    led = sk6812mini_e()
-    if led is not None:
-        out[PRETTY / f"{LED_NAME}.kicad_mod"] = led
+    for name, text in ((LED_NAME, sk6812mini_e()), (ENC_NAME, ec11e())):
+        if text is not None:                       # outside the container: the committed copy stays
+            out[PRETTY / f"{name}.kicad_mod"] = text
     for path, text in out.items():
         if not path.exists() or path.read_text() != text:
             path.write_text(text)

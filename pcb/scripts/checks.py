@@ -28,6 +28,9 @@
 - per-key RGB (rev B, deviations REVB-1): every LED<n> sits on B.Cu at layout.json's leds[n] (its
   switch's LED window) with its own Edge.Cuts cutout, its DIN -> DOUT runs towards the next LED, and
   its 100 nF C<n> reaches the LED's VDD pad within LED_CAP_MAX_MM of VLED copper;
+- encoder (rev C, deviations REVC): the encoder of every encoder key stands on F.Cu with each pad on its
+  point of layout/encoder.py (the shaft on the key centre, turned per side), and the key's matrix diode
+  sits on B.Cu at layout.diode_point, the key centre under the encoder;
 - Edge.Cuts: every outline vertex equals layout/build/layout.json within EDGE_TOL_MM;
 - DRC: build/<side>/drc.json lists 0 unconnected items and no error-level violations.
 """
@@ -42,12 +45,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(ROOT))
 
 import pcbnew  # noqa: E402
 from shapely.geometry import Point, Polygon  # noqa: E402
 
 import complete_routes  # noqa: E402
+import layout  # noqa: E402
 from complete_routes import vias_in_pads  # noqa: E402
+from design import ENC_FP, SOD123  # noqa: E402
 from place import layout_side  # noqa: E402
 import pin_in_paste  # noqa: E402
 
@@ -97,6 +103,8 @@ U4_CAP_MAX_MM = 5.0
 LED_POS_TOL_MM = 0.01
 LED_CAP_MAX_MM = 8.0         # VLED copper, LED VDD pad -> its own 100 nF
 LED_PADS = {"VSS": "1", "DIN": "2", "VDD": "3", "DOUT": "4"}
+# Rev C encoder
+ENC_POS_TOL_MM = 0.01        # every encoder pad, and the diode of its key, against layout/
 
 
 def mm_xy(v) -> tuple[float, float]:
@@ -598,6 +606,35 @@ def check_rgb(board: pcbnew.BOARD, side: str) -> tuple[str, list[str]]:
             f"each 100 nF <= {worst:.1f} mm of VLED copper from its VDD pad", errs)
 
 
+def check_encoder(board: pcbnew.BOARD, side: str) -> tuple[str, list[str]]:
+    """Rev C: the encoder of every encoder key against layout/encoder.py, and the key's matrix diode
+    against layout.diode_point. Seven pads on their points fix the footprint's origin, angle and side."""
+    by_key = {(fp.GetField("Key").GetText(), fp.GetFPIDAsString()): fp
+              for fp in board.GetFootprints() if fp.HasField("Key")}
+    found, errs = [], []
+    for k in (k for k in layout.keys(side) if k.encoder):
+        enc, diode = by_key.get((k.id, ENC_FP)), by_key.get((k.id, SOD123))
+        if enc is None or diode is None:
+            errs.append(f"{k.id}: {'no encoder' if enc is None else 'no matrix diode'} with this Key field")
+            continue
+        found.append(f"{enc.GetReference()} and {diode.GetReference()} at {k.id}")
+        pads = [(p.GetNumber(), mm_xy(p.GetPosition())) for p in enc.Pads()]
+        want = layout.encoder_pads(k, side)
+        off = max(min((math.dist(at, q) for n, q in pads if n == name), default=math.inf)
+                  for name, at in want)
+        if enc.IsFlipped() or len(pads) != len(want) or off > ENC_POS_TOL_MM:
+            errs.append(f"{enc.GetReference()}: {'B' if enc.IsFlipped() else 'F'}.Cu, {len(pads)} pads, "
+                        f"one {off:.3f} mm off its layout point; "
+                        f"layout wants F.Cu, {len(want)} pads on their points")
+        at, centre = mm_xy(diode.GetPosition()), layout.diode_point(side, k.id)
+        if not diode.IsFlipped() or math.dist(at, centre) > ENC_POS_TOL_MM:
+            errs.append(f"{diode.GetReference()} at ({at[0]:.3f}, {at[1]:.3f}) "
+                        f"{'B' if diode.IsFlipped() else 'F'}.Cu, "
+                        f"layout wants B.Cu ({centre[0]:.3f}, {centre[1]:.3f}), the centre of {k.id}")
+    return (f"encoder: {', '.join(found) or 'none'}: on F.Cu with every pad on its layout point, "
+            "the diode on B.Cu on the key centre", errs)
+
+
 def check_drc(path: Path) -> list[str]:
     if not path.exists():
         return [f"{path} missing: run the DRC gate first"]
@@ -671,6 +708,7 @@ def main(argv: list[str]) -> int:
                                               f"{pcbnew.ToMM(v.GetPosition().y):.3f}) in {pad}"
                                               for v, pad in vias_in_pads(board)]))
     results.append(check_rgb(board, side))
+    results.append(check_encoder(board, side))
     results.append(("Edge.Cuts equals layout", check_edges(board, side)))
     results.append(("DRC: 0 unconnected, 0 errors", check_drc(ROOT / "build" / side / "drc.json")))
     failed = 0

@@ -40,6 +40,7 @@ from shapely.ops import unary_union  # noqa: E402
 LO = importlib.import_module("layout.outline")      # the package re-exports outline() over it
 LD = importlib.import_module("layout.display")
 LH = importlib.import_module("layout.holes")
+from layout import encoder as ENC  # noqa: E402
 from layout.keys import HOUSING, local_axes  # noqa: E402
 from layout.thumbs import STAB_OFFSET, U as THUMB_U, thumb_pt  # noqa: E402
 
@@ -263,6 +264,25 @@ SPACER_HOLE = 15.0       # opening per switch: the 14.0 lower housing + 2 x 0.5
 SPACER_CLEAR = 0.5       # to the case walls, screw bosses, leg pads, zones and display
 SPACER_MIN_WEB = 1.0     # narrowest web left in the spacer (JLC3DP MJF PA12 wall, CASE-5)
 
+# Rotary encoder at the encoder key (rev C: T3, deviations REVC): an Alps EC11E with push switch stands on
+# the PCB top in that key's own plate cut-out. Its pose and envelope are layout.encoder's (ENC: the worse
+# value of both Alps parts). The case adds its clearances and four measures of the same two Alps STEP
+# models (EC11E-15SW, EC11E-05SW) that layout.encoder does not carry.
+ENC_CLEAR = 0.5            # encoder envelope to the built top, tray and spacer
+# Spacer opening edge past each terminal rib face: 8.25 mm from the shaft axis on the A-C-B (wall) side,
+# 7.75 on the switch (T4) side, which leaves a 1.07 mm web at the island corner. The opening cannot grow:
+# at 0.625 that web is under SPACER_MIN_WEB and spacer_face fails inside build123d's offset
+ENC_SPACER_CLEAR = 0.525
+ENC_TRAVEL = 2.0           # push travel kept free under the knob: EC11E15244B2 1.5 +0.5 mm (G1: 0.5 +0.3)
+ENC_LUG_W = 2.6            # a lug along footprint x: the slot of the Alps hole pattern (2.5 in the STEP)
+ENC_LUG_SPAN_LOW = 13.1    # over the lugs' free snap kinks, 1.2-2.0 mm below the PCB top (ENC.LUG_SPAN above)
+ENC_TERMINAL_ROW = 6.5     # a terminal row along footprint y: three terminals 1.5 wide on a 2.5 pitch
+ENC_TERMINAL_TOP_Z = 1.7   # above the PCB top, where the terminals bend from the rib faces into the body
+# Knob placeholder: the builder buys the knob (docs/shopping-list.md names the limits this model finds)
+KNOB = (15.0, 15.0, 13.7)  # diameter, height, bottom above the PCB top at rest
+KNOB_LIMIT = (18.0, 13.5)  # published limits: largest diameter, lowest bottom above the PCB top at rest
+KNOB_CAP_CLEAR = 2 * KEYCAP_INSET   # 0.9, knob to a keycap in plan: the gap two keycaps keep
+
 # Left == mirror(right) before the side mark: relative volume / area, and centroid / bbox in mm
 # (shapely chord approximations differ by a few µm between the two orientations)
 MIRROR_TOL = 5e-5
@@ -305,10 +325,19 @@ def mx(side: str, x: float) -> float:
 
 @lru_cache
 def KEYS(side: str) -> tuple:
-    """(x, y, cap_w_u, cap_h_u, rot) of the 37 switches."""
+    """(x, y, cap_w_u, cap_h_u, rot) of the 37 key positions: 36 switches and, since rev C, the encoder
+    key (ENCODER), which keeps the plate cut-out of a switch."""
     keys = tuple((k.x, k.y, k.w, k.h, k.rot) for k in L.keys(side))
     assert len(keys) == 37
     return keys
+
+
+@lru_cache
+def ENCODER(side: str):
+    """The key position that carries the rotary encoder (rev C: T3), its shaft axis on the key centre."""
+    keys = [k for k in L.keys(side) if k.encoder]
+    assert len(keys) == 1
+    return keys[0]
 
 
 @lru_cache
@@ -591,6 +620,21 @@ def stab_keys(side: str):
     if not STABILIZERS:
         return []
     return [(k.x, k.y, k.w, k.h, k.rot, L.stab_dir(k, side)) for k in L.keys(side) if k.h == 2]
+
+
+def encoder_frame(side: str):
+    """The encoder's footprint frame (layout.encoder) in the part frame, origin on the shaft axis: +x runs
+    to the push-switch row, -x to the A-C-B row. The envelope is the same on both sides of that axis."""
+    k = ENCODER(side)
+    return Pos(*P(k.x, k.y)) * Rot(0, 0, cad_rot(ENC.encoder_angle(k, side)))
+
+
+def encoder_opening(side: str) -> Sketch:
+    """Opening in the plate spacer round the encoder: as wide as a switch opening across the lugs, and
+    ENC_SPACER_CLEAR past each terminal rib face along the terminal axis, so longer on the A-C-B side."""
+    acb, switch = ENC.RIB_ACB + ENC_SPACER_CLEAR, ENC.RIB_SWITCH + ENC_SPACER_CLEAR
+    hole = RectangleRounded(acb + switch, SPACER_HOLE, TOOL_R)
+    return encoder_frame(side) * Pos((switch - acb) / 2, 0) * hole
 
 
 @lru_cache
@@ -997,13 +1041,14 @@ def relief_faces(side: str) -> list[Face]:
 
 def spacer_face(side: str) -> Sketch:
     """Spacer outline (part frame): the plate island inside the wall, minus an opening per switch
-    and stabiliser, the stabiliser wire channels, the PCB screw bosses, the tent-leg pads, the component zones and the display
-    pocket, each with SPACER_CLEAR."""
+    and stabiliser, the encoder's longer opening, the stabiliser wire channels, the PCB screw bosses, the
+    tent-leg pads, the component zones and the display pocket, each with SPACER_CLEAR."""
     inner = offset(outline_face(side), -WALL - SPACER_CLEAR, kind=Kind.ARC).faces()[0]
     s = Sketch() + list(well_face(side, extra=WALL / 2 + 0.5))
     s &= inner
     for kx, ky, w, h, rot in KEYS(side):
         s -= Pos(*P(kx, ky)) * Rot(0, 0, cad_rot(rot)) * RectangleRounded(SPACER_HOLE, SPACER_HOLE, TOOL_R)
+    s -= encoder_opening(side)    # holds the encoder key's switch opening: the terminals stand outside that
     for kx, ky, w, h, rot, sd in stab_keys(side):
         s -= offset(stab_cuts(kx, ky, rot, sd), SPACER_CLEAR, kind=Kind.ARC)
         s -= stab_wire_cuts(kx, ky, rot)
@@ -1441,6 +1486,75 @@ def plug_check(side: str, top: Solid, bottom: Solid):
             if gap < 1e-6:
                 sys.exit(f"{side} {part} part stands in the way of the {ref} plug body: it would not seat")
         print(f"  {side:5s} {ref} plug: {reach[ref]} (top {gaps['top']:.2f}, bottom {gaps['bottom']:.2f} mm clear)")
+
+
+def encoder_parts(side: str) -> dict[str, Solid]:
+    """The layout envelope of the soldered encoder (case frame), standing on the PCB top: the lugs and
+    the terminals reach through the board into the tray, the collar and the shaft out of the key well."""
+    low = (Align.CENTER, Align.CENTER, Align.MIN)
+    body_top, collar_top, tip = ENC.BODY_TOP_Z, ENC.COLLAR_TOP_Z, ENC.TERMINAL_TIP_Z
+    lugs = Box(ENC_LUG_W, ENC.LUG_SPAN, body_top, align=low)
+    snap_kinks = Pos(0, 0, tip) * Box(ENC_LUG_W, ENC_LUG_SPAN_LOW, -tip, align=low)
+    terminals = Box(ENC.RIB_ACB + ENC.RIB_SWITCH, ENC_TERMINAL_ROW, ENC_TERMINAL_TOP_Z - tip, align=low)
+    shapes = {
+        "body": Box(*ENC.BODY, body_top, align=low),
+        "lugs": lugs + snap_kinks,
+        "terminals": Pos((ENC.RIB_SWITCH - ENC.RIB_ACB) / 2, 0, tip) * terminals,
+        "collar": Pos(0, 0, body_top) * Cylinder(ENC.COLLAR_D / 2, collar_top - body_top, align=low),
+        "shaft": Pos(0, 0, collar_top) * Cylinder(ENC.SHAFT_D / 2, ENC.SHAFT_TIP_Z - collar_top, align=low),
+    }
+    stand = Pos(0, 0, Z_PCB_TOP) * encoder_frame(side)
+    return {name: stand * shape for name, shape in shapes.items()}
+
+
+def encoder_knob(side: str) -> Solid:
+    """The knob placeholder (KNOB) at rest on the encoder's shaft (case frame), for the assembly preview."""
+    diameter, height, bottom = KNOB
+    k = ENCODER(side)
+    return Pos(*P(k.x, k.y), Z_PCB_TOP + bottom) * Cylinder(
+        diameter / 2, height, align=(Align.CENTER, Align.CENTER, Align.MIN))
+
+
+def knob_gaps(side: str, knob: str, diameter: float, bottom: float) -> tuple[float, float]:
+    """Gaps (mm) of a knob this wide whose bottom rests this far above the PCB top: over the encoder's collar
+    at ENC_TRAVEL of push travel, and in plan to the keycaps round it. Exits when either is short."""
+    over_collar = bottom - ENC_TRAVEL - ENC.COLLAR_TOP_Z
+    if over_collar < 0:
+        sys.exit(f"{side} {knob} rests {-over_collar:.2f} mm too low: pressed {ENC_TRAVEL} mm, it lands on "
+                 f"the encoder's collar ({ENC.COLLAR_TOP_Z} mm above the PCB top)")
+    k = ENCODER(side)
+    caps = unary_union([L.cell(c, -KEYCAP_INSET) for c in L.keys(side) if not c.encoder])
+    cap_gap = caps.distance(Point(k.x, k.y)) - diameter / 2
+    if cap_gap < KNOB_CAP_CLEAR:
+        sys.exit(f"{side} {knob} is {cap_gap:.3f} mm from a keycap (KNOB_CAP_CLEAR {KNOB_CAP_CLEAR})")
+    return over_collar, cap_gap
+
+
+def encoder_check(side: str, top: Solid, bottom: Solid, spacer: Solid):
+    """The encoder's envelope keeps ENC_CLEAR to each built part (the spacer is the close one: the terminals
+    stand outside a switch opening), and the knob placeholder and a knob at the published limits (KNOB_LIMIT)
+    stay above the collar at ENC_TRAVEL of push travel and KNOB_CAP_CLEAR in plan from the keycaps round it
+    (deviations REVC)."""
+    k = ENCODER(side)
+    envelope = Compound(list(encoder_parts(side).values()))
+    built = {"top": top, "bottom": bottom, "spacer": spacer}
+    clear = {name: part.distance_to(envelope) for name, part in built.items()}
+    for name, gap in clear.items():
+        if gap < ENC_CLEAR:
+            sys.exit(f"{side} {name} part is {gap:.3f} mm from the encoder (ENC_CLEAR {ENC_CLEAR})")
+    diameter, height, knob_bottom = KNOB
+    over_collar, cap_gap = knob_gaps(side, "knob", diameter, knob_bottom)
+    limit_over_collar, limit_cap_gap = knob_gaps(side, "knob at the published limits", *KNOB_LIMIT)
+    widest = math.floor(10 * (diameter + 2 * (cap_gap - KNOB_CAP_CLEAR))) / 10
+    body_z, collar_z, tip_z, knob_z = (Z_PCB_TOP + above for above in (
+        ENC.BODY_TOP_Z, ENC.COLLAR_TOP_Z, ENC.SHAFT_TIP_Z, knob_bottom))
+    print(f"  {side:5s} encoder at ({k.x:.1f},{k.y:.1f}), {ENC.encoder_angle(k, side):.0f} deg: clear (mm) "
+          + ", ".join(f"{name} {gap:.3f}" for name, gap in clear.items())
+          + f"; body top Z {body_z:.1f}, collar top Z {collar_z:.1f}, shaft tip Z {tip_z:.1f}; "
+          f"knob Ø{diameter} x {height} from Z {knob_z:.1f}: {cap_gap:.2f} to the keycaps (Ø{widest} max), "
+          f"{over_collar:.2f} over the collar at {ENC_TRAVEL} mm travel; "
+          f"published limits Ø{KNOB_LIMIT[0]}, bottom {KNOB_LIMIT[1]}: {limit_cap_gap:.3f} to the keycaps, "
+          f"{limit_over_collar:.2f} over the collar")
 
 
 def feet_check(side: str):
@@ -1922,6 +2036,7 @@ def main(outdir: str, platedir: str | None = None):
         jack_check(side, parts[f"{side}_top"], parts[f"{side}_bottom"])
         tap_check(side, parts[f"{side}_top"])
         spacer_check(side, parts[f"{side}_spacer"])
+        encoder_check(side, parts[f"{side}_top"], parts[f"{side}_bottom"], parts[f"{side}_spacer"])
     parts["leg"], parts["leg_cap"], parts["leg_cap_tree"] = build_leg(), build_leg_cap(), build_leg_cap_tree()
     cap_tree_check(parts["leg_cap_tree"])
     for name, s in parts.items():
@@ -1930,7 +2045,8 @@ def main(outdir: str, platedir: str | None = None):
         export_stl(s, os.path.join(outdir, f"worxboard_{name}.stl"),
                    tolerance=0.01 if fine else 0.02, angular_tolerance=0.1 if fine else 0.3)
         report(name, s)
-    asm = Compound([parts["right_top"], parts["right_bottom"], parts["right_spacer"], *leg_parts("right")])
+    asm = Compound([parts["right_top"], parts["right_bottom"], parts["right_spacer"], *leg_parts("right"),
+                    *encoder_parts("right").values(), encoder_knob("right")])
     export_part_step(asm, os.path.join(outdir, "worxboard_right_assembly_with_legs.step"),
                      "worxboard_right_assembly_with_legs")
     export_stl(asm, os.path.join(outdir, "worxboard_right_assembly_with_legs.stl"), tolerance=0.05)

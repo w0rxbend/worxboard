@@ -37,9 +37,9 @@ jobs:
         run: |
           python3 firmware/zmk/scripts/gen_layouts.py
           git diff --exit-code -- firmware/zmk/boards
-      - name: keymap has 3 layers x 74 bindings and base = layout.json legends
+      - name: keymap has 3 layers x 74 bindings, base = layout.json legends, knobs bound on base only
         run: python3 firmware/zmk/scripts/check_keymap.py
-      - name: Post-build check regressions (both portrait orientations)
+      - name: Post-build and keymap check regressions (display, RGB, knobs), worxboard2 knob mirror
         run: python3 -m unittest discover -s firmware/zmk/tests -p 'test_*.py'
       - name: display portrait-to-panel pixel map (host test of src/worx_rotate.h)
         run: |
@@ -100,7 +100,7 @@ jobs:
         working-directory: /tmp/zmk-ws
         run: FW_REPO="$GITHUB_WORKSPACE" python3 "$GITHUB_WORKSPACE/firmware/zmk/scripts/fw_build.py" "${{ matrix.artifact-name }}"
 
-      - name: Core checks (portrait display; right peripheral also no BLE symbols, heap, flash budget)
+      - name: Core checks (display, RGB, knob; right peripheral also no BLE symbols, heap, flash budget)
         if: matrix.artifact-name == 'worxboard_right_peripheral' || matrix.artifact-name == 'worxboard_left_central'
         run: python3 firmware/zmk/scripts/fw_check.py build/fw
 

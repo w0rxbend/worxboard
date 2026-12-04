@@ -21,6 +21,7 @@ worxboard builds on the work below. The licence terms and where each piece is us
 | [Raspberry Pi: Hardware design with RP2040](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf) and the [RP2040 datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf) | Crystal, flash, decoupling and USB recommendations |
 | [ceoloide/ergogen-footprints](https://github.com/ceoloide/ergogen-footprints) `switch_mx` (MIT) | Cross-check of the Kailh MX hot-swap footprint geometry |
 | [nice!view](https://nicekeyboards.com/nice-view/) by Nice Keyboards | The display module format (Sharp LS011B7DH03 memory LCD) and its pinout |
+| [Alps Alpine EC11E15244B2](https://tech.alpsalpine.com/e/products/detail/EC11E15244B2/) and EC11E15244G1: product pages, the EC11E series catalogue and the STEP models | The rev C rotary encoder: its dimensions and land pattern, the output wave that sets the direction, the ratings and the soldering limits (numbers only; no Alps file is in this repository) |
 | [KiCad](https://www.kicad.org/) 10.0.7 and its [libraries](https://gitlab.com/kicad/libraries) (CC-BY-SA-4.0 with the library exception) | Schematic and PCB tools (`kicad-cli`, the `pcbnew` Python API, the official `kicad/kicad` Docker images); stock symbols, footprints and 3D models |
 | [kicad-sch-api](https://github.com/circuit-synth/kicad-sch-api) 0.5.6 (MIT) | Writes the schematics from `pcb/scripts/design.py` |
 | [KiKit](https://github.com/yaqwsx/KiKit) 1.8.1 (MIT) | JLCPCB fabrication outputs (gerbers, BOM, CPL) |
@@ -47,5 +48,5 @@ worxboard builds on the work below. The licence terms and where each piece is us
 | [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/) | Python environments and the build recipes |
 | [lychee](https://github.com/lycheeverse/lychee) | Link checking of these docs |
 
-Trademarks (ErgoDox EZ, nice!view, Cherry MX, Kailh, Raspberry Pi, JLCPCB) belong to their owners.
+Trademarks (ErgoDox EZ, nice!view, Cherry MX, Kailh, Alps Alpine, Raspberry Pi, JLCPCB) belong to their owners.
 worxboard is not affiliated with or endorsed by any of them.

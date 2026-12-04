@@ -12,11 +12,12 @@ under their own licences. Nothing here is copied wholesale unless it says so.
 | [ZMK Firmware](https://github.com/zmkfirmware/zmk) | MIT | Firmware framework, board/shield conventions and `build-user-config.yml` CI | `firmware/`, `zephyr/`, `build.yaml` |
 | [foostan/crkbd](https://github.com/foostan/crkbd) (Corne v4) | MIT | Electrical reference (RP2040 support circuit and BOM parts), repo structure | `pcb/`, `docs/` |
 | [ceoloide/ergogen-footprints](https://github.com/ceoloide/ergogen-footprints) `switch_mx` | MIT | Cross-check of the Kailh MX hot-swap footprint geometry | `pcb/scripts/gen_footprints.py` |
-| [KiCad libraries](https://gitlab.com/kicad/libraries) | CC-BY-SA-4.0 with the KiCad library exception | Stock symbols, footprints and 3D models | referenced by `pcb/` |
+| [KiCad libraries](https://gitlab.com/kicad/libraries) | CC-BY-SA-4.0 with the KiCad library exception | Stock symbols, footprints and 3D models. Since rev C one more stock footprint is committed as a modified copy: `Rotary_Encoder:RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm`, with 1.1 mm signal drills, 3.0 × 1.5 mm lug slots, a cross-shaped courtyard and no 3D model. `pcb/scripts/gen_footprints.py` writes it from the stock file of the pinned KiCad image, as it writes the SK6812MINI-E footprint | referenced by `pcb/`; the copies are in `pcb/lib/worxboard.pretty/` |
+| [Alps Alpine EC11E](https://tech.alpsalpine.com/e/products/detail/EC11E15244B2/) product data and STEP models (EC11E15244B2, EC11E15244G1) | Alps Alpine's; **no Alps file is committed**, and the encoder footprint carries no 3D model | Dimensions of the encoder: its envelope and terminal positions (numbers only) | `layout/encoder.py`, `case/worxboard_case.py` |
 | [KiKit](https://github.com/yaqwsx/KiKit) | MIT | JLCPCB fabrication outputs, run as a tool | `pcb/` |
 | [build123d](https://github.com/gumyr/build123d) | Apache-2.0 | CAD kernel for the case | `case/` |
 | [Shapely](https://github.com/shapely/shapely) | BSD-3-Clause | 2D geometry in `layout/` and `case/` | `layout/`, `case/` |
 | [ezdxf](https://github.com/mozman/ezdxf) | MIT | DXF export of plates and fit-check drawings | `case/` |
 
-Trademarks (ErgoDox EZ, nice!view, Cherry MX, Kailh) belong to their owners. worxboard is not
+Trademarks (ErgoDox EZ, nice!view, Cherry MX, Kailh, Alps Alpine) belong to their owners. worxboard is not
 affiliated with any of them.

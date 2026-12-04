@@ -2,11 +2,17 @@
 
 This is the [PCBWay](https://www.pcbway.com) counterpart of [ordering-jlcpcb.md](ordering-jlcpcb.md):
 one turnkey order for one keyboard, PCBWay making both PCBs, buying the parts, placing both sides and
-hand-soldering the display socket J3. The left and right boards are **two separate designs**, so each
+hand-soldering the two through-hole parts: the display socket J3 and, since rev C, the rotary encoder
+ENC135. The left and right boards are **two separate designs**, so each
 is its own item.
 
 > [!IMPORTANT]
-> Rev B is a **four-layer** board (deviation [REVB-8](deviations.md)) and has **not been built** yet.
+> The board has **four layers** since rev B (deviation [REVB-8](deviations.md)). This page is for
+> **rev C**, which adds a rotary encoder with push switch at thumb key T3 of each half
+> ([deviations REVC](deviations.md#revc-rev-c-a-rotary-encoder-with-push-switch-at-thumb-key-t3-layout-pcb-firmware-case-docs)).
+> The rev C boards and order packages passed their gates locally on 2026-12-04
+> ([verification.md](verification.md#rev-c-results)). Nothing of rev C is committed yet, no CI has
+> run for it, and no board has been **built**.
 > Read the price from PCBWay's quote: this repo has no estimate for it. Order 2 assembled boards per side (one spare), test them
 > ([build guide](buildguide_en.md)), and only then order the case in aluminium.
 
@@ -29,7 +35,8 @@ PCBWay gets the same Gerbers as JLC, but its own BOM and centroid file, from
   gap and no tab in front of J1 and J2 (the side README has the wording).
 - **Do not upload the JLC `bom.csv` or `cpl.csv`.** The JLC CPL carries JLC-only corrections
   (`pcb/scripts/jlc_rotations.csv`: the hot-swap sockets moved by 0.635 / 3.81 mm and turned 180°, J3
-  moved 5.08 mm and turned, SOT-23 −90°, SOIC-8 270°, …) and JLC's bottom-side rotation (180° minus
+  moved 5.08 mm and turned, the encoder moved by 7.25 / 2.5 mm and turned 270°, SOT-23 −90°,
+  SOIC-8 270°, …) and JLC's bottom-side rotation (180° minus
   the KiCad angle). At PCBWay those parts land in the wrong place. The JLC BOM has only LCSC numbers.
 - **`bom.csv`** has one line per part number: designators, quantity, manufacturer and manufacturer part
   number, description, package, SMD or THT, side, and the LCSC number as an alternate source. Its
@@ -43,10 +50,11 @@ PCBWay gets the same Gerbers as JLC, but its own BOM and centroid file, from
 - **Frame:** the drill/place origin, which is also the Gerbers' origin: the panel's top-left corner
   (the bare board's own origin for `centroid-bare-board.csv`). Y points up, as in the Gerbers, so the
   Y values are negative. The panel centroids are the bare-board ones moved by the KiKit panel's offset,
-  which stage P reads from the panel it builds: (−46.08, +22.60) mm on the left and (−15.08, +22.60) mm
-  on the right for rev A; each side README gives its own.
-- **Mid X / Mid Y** is each footprint's KiCad origin. For J3 (pin 1), the hot-swap sockets (the switch
-  centre), J1 and J2 that is not the body centre; the side README lists how far off each is.
+  which stage P reads from the panel it builds: (−46.0822, +22.6000) mm on the left and
+  (−15.0810, +22.6000) mm on the right for rev C; each side README gives its own.
+- **Mid X / Mid Y** is each footprint's KiCad origin. For J3 (pin 1), the encoder ENC135 (its
+  terminal A), the hot-swap sockets (the switch centre), J1 and J2 that is not the body centre; the
+  side README lists how far off each is.
 - **Rotation** is KiCad's angle, counter-clockwise, 0 to 360°, with KiCad's library footprint as 0°.
 - **Bottom side:** X and Y are seen from the top (not negated). Seen from the top, a bottom part is its
   library footprint mirrored top to bottom, then turned by the Rotation value. Seen from the bottom, it
@@ -68,19 +76,28 @@ the closest match.
    stack-up with no impedance control (inner 1 is the GND plane, inner 2 the VLED plane), min track/spacing **5/5mil**
    (the board's rule is 0.127 mm), min hole 0.3 mm, any mask colour, **white** silkscreen, UV printing
    (multi-colour) **None**, surface finish **Immersion gold (ENIG)**, **Tenting vias**, **1 oz** outer copper, **0.5 oz** inner copper.
+   Keep the tented vias: since rev C, vias and phase tracks lie under the encoder body
+   ([REVC-12](deviations.md#revc-12-result-the-rev-c-boards-and-order-packages-local-runs-of-2026-12-04)).
    The *Other special request* field takes 200 characters: paste the short remark from the README.
 2. **Assembly.** Turn on the assembly service: **Turnkey**, Board type **Panelized PCBs**, **Both
    sides**, 2 to 5 boards. Accept substitutes **Yes** (the remark limits them). The README gives the
-   part counts the form asks for (unique parts, SMD parts, 1 QFN (U1), 1 through-hole (J3)).
-   Depanel: **No**, the boards ship in their frames.
+   part counts the form asks for; for rev C they are 27 unique parts, 199 SMD parts, 1 QFN (U1) and
+   2 through-hole parts (J3 and the encoder ENC135), the same on both sides.
+   Depanel: **No**, the boards ship in their frames. Board cleaning: **No**, if the form asks:
+   Alps allows no washing of ENC135, and the remark says so too.
 3. **Files.** Upload `pcbway/bom.csv` as the BOM and `pcbway/centroid-panel.csv` as the centroid file
    where the assembly order asks for them.
 4. **Remark.** Paste the README's *Remark* into the assembly order's notes, or send it to the PCBWay
-   engineer who reviews the order. It covers the overhanging connectors, J3 as the only THT part, J1's
+   engineer who reviews the order. It covers the overhanging connectors, the two THT parts (J3 and
+   the encoder ENC135, with Alps' soldering limits for the encoder and its height of 24.5 mm), J1's
    pin-in-paste shell legs, the bottom-side parts, the centroid convention, the substitution rules and
    the close stabiliser holes, and asks for a placement and polarity confirmation.
 5. **Review.** PCBWay reviews the files and quotes the parts after you submit. Answer its questions as in
    [ordering-jlcpcb.md](ordering-jlcpcb.md#after-the-order-is-placed): the answers are the same.
+   Ask the three rev C questions listed there as well: iron or wave for the encoder, its height and
+   the packing, and no washing. This repository has no answer from PCBWay to any of them, and
+   PCBWay publishes no limit for part height
+   ([deviation REVC-11](deviations.md#revc-11-what-cannot-be-settled-without-jlc-or-without-hardware)).
 
 ## Substitutions
 
@@ -90,13 +107,13 @@ PCBWay buys the parts itself, by manufacturer part number. Where it cannot get o
 | Parts | Rule |
 |---|---|
 | R, C, F1 | any equivalent of the same value, size and rating |
-| D1, D101–D137 | the same diode type from another maker, same package |
-| Y1 | 12 MHz, 3225 four-pad, CL 18 pF; otherwise ask |
+| D1, D101–D137 | the same diode type from another maker, same package, same or better ratings |
+| Y1 | 12 MHz, 3225 four-pad, CL 10 pF, ±20 ppm or better; otherwise ask |
 | J3 | only a 1×5 2.54 mm female header with a **5.0 mm** body (the display height depends on it) |
-| SK101–SK137 | only the second source HanElectricity CPG151101S11-2 (C49352235) |
-| LED101–LED137 | only an SK6812MINI-E (3.2 × 2.8 mm reverse-mount, same pinout): the cutout and pads are made for it |
+| SK101–SK137 (without SK135) | only the second source HanElectricity CPG151101S11-2 (C49352235) |
+| LED101–LED136 | only an SK6812MINI-E (3.2 × 2.8 mm reverse-mount, same pinout): the cutout and pads are made for it |
 | SW1, SW2 | the same TS-1088 land pattern; otherwise ask |
-| U1–U7, J1, J2 | no substitute: ask first |
+| U1–U7, J1, J2, ENC135 | no substitute: ask first. For the encoder the only second source checked here is the Alps EC11E15244G1, on the same pads (REVC-2) |
 
 ## Manufacturer part numbers
 
@@ -121,3 +138,8 @@ inside its Gerber outline, the panel centroids are the bare-board ones moved by 
 re-applying `jlc_rotations.csv` and JLC's bottom-side rotation to the centroids gives the JLC CPL
 within 0.01 mm and 0.01°, for every part. So each part whose footprint has no correction row sits
 exactly where JLC's CPL puts it, and the two files differ by JLC's documented corrections only.
+
+On the rev C boards (local runs of 2026-12-04, [verification.md](verification.md#rev-c-results)):
+the 154 parts per half without a correction row sit within 0.0067 mm (left) and 0.0066 mm (right)
+of the JLC CPL, the other 47 match once their row is applied again, and
+`just pcb-production-check` rebuilt both packages, `pcbway/` included, with no difference.

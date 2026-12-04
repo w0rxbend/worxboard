@@ -169,12 +169,26 @@
    "package": "SMD",
    "fetched": "2026-11-28"
   },
+  "C370970": {
+   "manufacturer": "ALPSALPINE",
+   "mpn": "EC11E15244G1",
+   "description": "Through Hole Encoders RoHS",
+   "package": "Through Hole",
+   "fetched": "2026-12-04"
+  },
   "C455280": {
    "manufacturer": "XUNPU",
    "mpn": "TS-1088R-02026",
    "description": "Tactile Switch SPST 2mm 3.9mm x 2.93mm Surface Mount",
    "package": "SMD,4x3mm",
    "fetched": "2026-11-28"
+  },
+  "C470754": {
+   "manufacturer": "ALPSALPINE",
+   "mpn": "EC11E15244B2",
+   "description": "Through Hole Encoders RoHS",
+   "package": "Through Hole",
+   "fetched": "2026-12-04"
   },
   "C2909343": {
    "manufacturer": "FOJAN",

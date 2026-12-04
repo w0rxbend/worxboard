@@ -27,6 +27,11 @@ DISP_SCK, DISP_MOSI, DISP_CS = 2, 3, 5   # PIO1 SPI; CS is active high
 # PIO0; GP23 -> U6 SY6280AAC EN (VSYS -> VLED, active high, 10k pull-down: LEDs off until the
 # firmware enables them, ZMK ext-power)
 RGB_DATA, RGB_EN = 22, 23
+# T3 rotary encoder (rev C, docs/deviations.md REVC): Alps terminals A and B switch to GND (terminal C).
+# Each phase has a 10k pull-up to 3V3 on the PCB (R17 / R18), and the firmware pull-up stays on as
+# well. They take the two spare GPIOs (rev B test pads TP6 / TP7). Alps turns clockwise with A leading
+# and ZMK counts "B leads A" as clockwise, so the firmware's a-gpios is ENC_B and its b-gpios is ENC_A
+ENC_A, ENC_B = 24, 25
 
 _COL_QFN = (17, 18, 27, 28, 29, 30, 31)
 
@@ -44,8 +49,8 @@ PINS: list[Pin] = [
     Pin("GPIO21", 32, "TRRS_DET", "test pad (future detect-gpios)"),
     Pin("GPIO22", 34, "RGB_DIN", "per-key RGB data (PIO0 WS2812) -> U7 level shifter"),
     Pin("GPIO23", 35, "RGB_EN", "U6 VLED switch enable, active high, 10k pull-down"),
-    Pin("GPIO24", 36, "TP6", "spare"),
-    Pin("GPIO25", 37, "TP7", "spare"),
+    Pin("GPIO24", 36, "ENC_A", "T3 encoder terminal A; 10k pull-up to 3V3, firmware pull-up on"),
+    Pin("GPIO25", 37, "ENC_B", "T3 encoder terminal B; 10k pull-up to 3V3, firmware pull-up on"),
     Pin("GPIO26/ADC0", 38, "VBUS_SENSE", "VBUS 10k/10k divider, unused by rev A"),
     Pin("GPIO27/ADC1", 39, None),
     Pin("GPIO28/ADC2", 40, None),

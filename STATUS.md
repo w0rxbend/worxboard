@@ -5,11 +5,11 @@ The resume point for the production-readiness workflow ([`GOALS.md`](GOALS.md),
 
 ## Current state
 
-- **Phase:** 6, rev C (owner request, December 2026): rotary encoders at thumb key T3. Done locally on 2026-12-04: layout, case and firmware (T-19 to T-21), both boards re-routed (T-22), both order packages (T-23), the integration tests (T-24), the docs and site (T-25), the review of the change set and of the hand-written docs, with their fixes (T-26), and the `worxboard2` gate (T-29). Phase 3, the order, waits for rev C. Phases 1 and 2 are done.
-- **Level:** rev C is below L1: the owner's answers (T-30) are open, PR-22 is accepted by the agent and not yet by the owner, nothing is committed, and no CI has run for it. Rev B (`v0.3.0-revB`) is below L1 too: CI is green on its release commit `c41549c`, but PR-01 and PR-02 stay open until T-12.
+- **Phase:** 6, rev C (owner request, December 2026): rotary encoders at thumb key T3. Done locally on 2026-12-04: layout, case and firmware (T-19 to T-21), both boards re-routed (T-22), both order packages (T-23), the integration tests (T-24), the docs and site (T-25), the review of the change set and of the hand-written docs, with their fixes (T-26), and the `worxboard2` gate (T-29). Rev C is on `main` since 2026-12-04 (`3b7e127`), and CI is green on it. Phase 3, the order, waits for rev C. Phases 1 and 2 are done.
+- **Level:** rev C is below L1: CI is green on its commit `3b7e127`, but the owner's answers (T-30) are open, and PR-22 is accepted by the agent and not yet by the owner. Rev B (`v0.3.0-revB`) is below L1 too: CI is green on its release commit `c41549c`, but PR-01 and PR-02 stay open until T-12.
 - **Next task:** for the owner, T-30 (see "Waiting on owner"). Agent task still open: T-28 (PR-20). After that T-12 on the order day (owner): `just pcb-stock left 5` / `right 5`, the quote, and the placement preview.
-- **Board revision:** rev C in the working tree of `feat/revc-encoders`: routed, not committed, not built. Board sha256: left `f4bfd476bcc5e599…`, right `1a1b95df2c5f3bc6…` (deviation REVC-12). The last release is rev B, the pre-release `v0.3.0-revB` (re-routed for the crystal swap, REVB-10; not built). `v0.2.0-revB` is the routing before the swap.
-- **Last verified commit:** `b2a87ee` (the merged stack, rev B): CI green, both boards rebuilt from scratch byte for byte, 192 tests passed. Nothing of rev C is committed.
+- **Board revision:** rev C on `main` at `3b7e127`: routed, CI green, not built. Board sha256: left `f4bfd476bcc5e599…`, right `1a1b95df2c5f3bc6…` (deviation REVC-12). The last release is rev B, the pre-release `v0.3.0-revB` (re-routed for the crystal swap, REVB-10; not built). `v0.2.0-revB` is the routing before the swap.
+- **Last verified commit:** `3b7e127` (rev C): CI green on `layout`, `firmware`, `case` and `pcb` (runs 47348268429, 47348268570, 47348268503, 47348268479). Both boards rebuilt from scratch byte for byte, both order packages equal `pcb/production`, and the renders differ by 0 pixels. Rev B's is `c41549c`, the release commit of `v0.3.0-revB`.
 
 ## Open findings
 
@@ -30,7 +30,7 @@ The resume point for the production-readiness workflow ([`GOALS.md`](GOALS.md),
 | PR-13, PR-17 | MINOR / COSMETIC | accepted: documented hot-plug rule; intended pin-in-paste mismatch |
 | PR-R1 | — | rejected: the datasheet keeps the current WS2812 waveform; T-04 put the window in the DTS comment and in `fw-check` |
 | PR-20 | MINOR | open: the case drawing PDFs are not byte-deterministic (T-28). `production-check` passes on the rendered drawings |
-| PR-21 | MINOR | fixed: `firmware/zmk/tests/test_worxboard2_mirror.py` (T-29, a review fix of 2026-12-04, not committed) |
+| PR-21 | MINOR | fixed: `firmware/zmk/tests/test_worxboard2_mirror.py` (T-29, a review fix of 2026-12-04, in `3b7e127`) |
 | PR-22 | MINOR | accepted for rev C by the agent, open for the owner (T-30): on the left board C5 to U2 pin 4 is 24.4 mm of GND copper (rev B 15.1 mm, gate 30 mm). The fix re-routes both halves (deviation REVC-12) |
 
 ## Crystal candidates (T-07, for D-2)
@@ -82,17 +82,13 @@ until the owner revises one.
    pin 4 over 24.4 mm of GND copper (rev B 15.1 mm; right half 19.1 mm; gate 30 mm). To undo it,
    lock two GND vias in `route_critical.py`, re-route both halves (about 50 min) and rebuild the
    order files.
-2. **Commit, push, PR and CI.** Nothing of rev C is committed, and no CI has run for rev C. Every
-   result in this file and in `docs/verification.md` is from local runs. The new files are untracked
-   (`docs/images/cpl-enc135-rotary-encoder.svg` among them) and need a `git add`; `pcb/production`
-   needs `git add -f`. `just pcb-render-check` can pass only after the renders are committed.
-3. **The release.** Version 0.4.0 and the tag `v0.4.0-revC` only on the owner's word (D-7).
-4. **JLC, at file confirmation** (T-12, REVC-11): does JLC solder the encoder with an iron or on a
+2. **The release.** Version 0.4.0 and the tag `v0.4.0-revC` only on the owner's word (D-7).
+3. **JLC, at file confirmation** (T-12, REVC-11): does JLC solder the encoder with an iron or on a
    wave; can it handle and pack a part 24.5 mm high; it must not wash the boards.
-5. **The knobs.** Buy two that meet the limits in
+4. **The knobs.** Buy two that meet the limits in
    [`docs/shopping-list.md`](docs/shopping-list.md#encoder-knobs): 6 mm D shaft, at most 18 mm wide,
    bottom at least 13.5 mm above the PCB.
-6. **Bring-up, on the first boards** (T-14, [`docs/bringup.md`](docs/bringup.md)): the direction of
+5. **Bring-up, on the first boards** (T-14, [`docs/bringup.md`](docs/bringup.md)): the direction of
    both knobs, one action per detent, and the click.
 
 ## Log
@@ -175,3 +171,11 @@ until the owner revises one.
   as this file does, gives the case model's 348 g per half, and asks for firmware from the commit
   the boards were ordered from, as bring-up step 3.1 does. `just docs-check` is clean and
   `just site` exited 0. Nothing is committed and no CI has run.
+- 2026-12-04. At the owner's request, rev C went to `main` without a PR: `1d5f285` (the JLC
+  footprint fetcher sends `mpn.py`'s generic User-Agent) and `3b7e127` (rev C). Before the push,
+  locally: `just layout-check`; the firmware workflow's checks; `just corners`, `just renders` (all
+  11 case renders byte-identical), `just order` and `just production-check`; `just pcb-fab` and
+  `just pcb-render-check` on both halves (0 pixels differ). CI on `3b7e127` is green: `layout` (52
+  layout tests; 158 integration tests passed, 84 skipped by design without fab and firmware
+  outputs), `firmware` (six builds), `case`, and `pcb` with both from-scratch rebuilds, both order
+  packages, the DRC and render jobs, the CPL drawings and the fit check.

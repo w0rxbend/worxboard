@@ -13,17 +13,17 @@ docs. The gates block **ordering**, not the repository.
 > sections from the [Summary](#summary) to [Review fixes](#review-fixes) are **rev A's** record.
 >
 > **Rev C** (a rotary encoder with push switch at thumb key T3, [deviations REVC](deviations.md#revc-rev-c-a-rotary-encoder-with-push-switch-at-thumb-key-t3-layout-pcb-firmware-case-docs))
-> changes both boards and their order packages again. Its local results, from the routed rev C
-> boards, are in [Rev C results](#rev-c-results); no CI has run for it. The rev B results stay
-> below as rev B's record.
+> changes both boards and their order packages again. Its results, from the routed rev C boards,
+> locally and in CI on commit `3b7e127`, are in [Rev C results](#rev-c-results). The rev B results
+> stay below as rev B's record.
 >
 > What only a built board can confirm is listed under
 > [Not verified until a board is built](#not-verified-until-a-board-is-built).
 
 ## Rev C results
 
-**Passed locally on 2026-12-04. Nothing of rev C is committed, and no CI has run for it.** The gates
-below ran on the working tree of the branch `feat/revc-encoders`, in the pinned containers. Both
+**Passed locally on 2026-12-04, then in CI on commit `3b7e127` (row 12).** The local gates ran on
+the working tree of the branch `feat/revc-encoders`, in the pinned containers. Both
 boards were routed again in full. [REVC-12](deviations.md#revc-12-result-the-rev-c-boards-and-order-packages-local-runs-of-2026-12-04)
 has the route figures, the outcome of the review (row 11) and the places where the routed boards
 depart from the spec. Order only from a commit on which the `pcb` workflow is green.
@@ -48,7 +48,7 @@ depart from the spec. Order only from a commit on which the `pcb` workflow is gr
 | 9 | `just fitcheck`: the rev C PCB STEP in the case, with the encoder envelope | 317 bodies, 0.0000 mm³ | 317 bodies, 0.0000 mm³ |
 | 10 | `pytest tests/integration layout/tests case/tests firmware/zmk/tests` | 333 passed, 67 subtests passed, 0 failed, 0 skipped (294 passed before the review fixes) | (same run) |
 | 11 | Review of the rev C change set (T-26): 8 reviewers, not of the hand-written docs; then `just pcb-sch-all` and `just pcb-drc <side>` after the fixes | 0 blocker, 0 major; 29 findings: 23 fixed, 1 accepted, 5 skipped. After the fixes: ERC 0, 12 passed; 0 / 0 / 0, 16 passed; board sha256 unchanged | one review for both halves; after the fixes, the same |
-| 12 | CI on a commit | not run: nothing is committed | not run |
+| 12 | CI on `3b7e127` (`main`, 2026-12-04): `layout`, `firmware`, `case`, and `pcb` (run 47348268479) with the from-scratch rebuild, order package, DRC and render jobs per half, the CPL drawings and the fit check | all green; rebuild identical, order package equal to `pcb/production`, renders 0 pixels off. `layout` job: 52 layout tests passed; 158 integration tests passed, 84 skipped (they need fab or firmware outputs); `firmware`: 6 of 6 builds | the same jobs, all green |
 | 13 | Stock of all BOM lines (`just pcb-stock`) | open: run on the order day | open: run on the order day |
 
 The machined case parts did not change: the STEP files of both top shells, both trays and the leg,
@@ -90,10 +90,6 @@ The review (row 11) added 39 tests, and one check to an existing test:
 
 **Not verified yet for rev C.** The tasks are in [PLANS.md](../PLANS.md#phase-6-rev-c-rotary-encoders-at-thumb-key-t3-owner-request-december-2026):
 
-- CI on a commit: the `pcb` workflow with its `rebuild` and `production` jobs, and the firmware,
-  case and layout workflows. Nothing of rev C is committed.
-- The render check: `just pcb-render-check` compares the renders with the committed ones, so it can
-  pass only after the rev C renders are committed.
 - The owner's answer to the defaults D-5 to D-19 and to the departures in REVC-12, the accepted
   left flash GND path among them (T-30).
 - JLC's answers at file confirmation (REVC-11), and the stock of every BOM line on the order day,

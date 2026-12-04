@@ -90,7 +90,7 @@ or on a built board. **COSMETIC** has no effect on function.
 | PR-18 | VERIFY | order | The LED cutouts' R0.5 dog-bones clear the body corners only with a cutter of 1.0 mm or less. The case's R0.5 switch-hole corners are exempt from the corner check | Ask JLC (PCB) and JLCCNC (case) at file confirmation | T-12 |
 | PR-19 | VERIFY | electrical | Rev B power budget: F1's hold, U6's limit and the 8 % cap are all estimates until measured | Measure in bring-up (`docs/bringup.md`) | T-14 |
 | PR-20 | MINOR | tooling | The case drawings are not byte-deterministic. `just order` runs `case/drawings.py` without a fixed hash seed, and each of the two top-shell drawing PDFs has two byte variants (`PYTHONHASHSEED=0` changes the right top, `=1` the left top). `just production-check` still passes: it compares the rendered drawings when the bytes differ ("same PDF drawings"). Found in the rev C case work, 2026-12-04; not fixed | Give the `order` recipe a fixed hash seed, as the PCB recipes have, or make `drawings.py` independent of the seed. Then regenerate `case/production/` once | T-28 |
-| PR-21 | MINOR | firmware | `worxboard2` (RP2350A) is a copy kept by hand. Its knob nodes, its EC11 trigger default and its LED chain length equal the RP2040 board's today (checked by hand on all six `build.yaml` rows, 2026-12-04). But `just fw-check` gates only the two core rows, so no recipe keeps the copy right | Run the knob and chain rules of `fw_check.py` on the two `worxboard2` rows too, or compare the two board folders in a test. **Closed 2026-12-04** (a review fix, not committed): `firmware/zmk/tests/test_worxboard2_mirror.py` compares the knob nodes, the EC11 trigger choice, the chain length and the `.dts` knob enables with `worxboard`'s text in `just fw-check-tests` | T-29 (done) |
+| PR-21 | MINOR | firmware | `worxboard2` (RP2350A) is a copy kept by hand. Its knob nodes, its EC11 trigger default and its LED chain length equal the RP2040 board's today (checked by hand on all six `build.yaml` rows, 2026-12-04). But `just fw-check` gates only the two core rows, so no recipe keeps the copy right | Run the knob and chain rules of `fw_check.py` on the two `worxboard2` rows too, or compare the two board folders in a test. **Closed 2026-12-04** (a review fix, in `3b7e127`): `firmware/zmk/tests/test_worxboard2_mirror.py` compares the knob nodes, the EC11 trigger choice, the chain length and the `.dts` knob enables with `worxboard`'s text in `just fw-check-tests` | T-29 (done) |
 | PR-22 | MINOR | PCB | Left board, rev C: the re-route dropped the GND via beside the flash U2 pin 4 and the locked GND tie at C5. `checks.py` "C5 (flash cap) GND -> U2 pin 4" gives 24.4 mm (rev B 15.1 mm; the right half 19.1 mm in both revisions; gate 30 mm, ORDER-4), so the margin fell from 14.9 to 5.6 mm. Found by the review (T-26), 2026-12-04 | **Accepted for rev C** as an agent default; the owner may revise it (T-30). Fix if wanted: lock one GND via beside U2 pin 4 and one beside C5's GND pad in `route_critical.py`, re-route both halves (about 50 min) and rebuild the order files (deviation REVC-12) | T-30 |
 
 ### Rejected finding (keep it rejected)
@@ -273,16 +273,18 @@ too. This phase does not come from first-article findings (T-16): no board has b
 on the defaults D-5 to D-19. When it is done, Phases 3 to 5 (order, first article, release) apply to
 the rev C boards.
 
-This phase did not follow two rules of this file. Both differences are open work:
+This phase did not follow two rules of this file:
 
 - All its tasks ran in one working tree on the branch `feat/revc-encoders`, not as one PR per task
-  on `prod/<task-id>`. Nothing is committed. The owner decides about the commits, the push and the PR.
-- So "CI is green on the PR" of the Definition of Done is open for every task below. A tick below
-  means only that the task's own Verify commands passed locally on 2026-12-04.
+  on `prod/<task-id>`. At the owner's request it went to `main` without a PR on 2026-12-04, as
+  `1d5f285` and `3b7e127`.
+- So "CI is green on the PR" of the Definition of Done holds on that commit instead: CI is green on
+  `3b7e127` on `layout`, `firmware`, `case` and `pcb`. A tick below means that the task's own
+  Verify commands passed locally on 2026-12-04.
 
 - [x] **T-19. Layout contract for the encoder (D-10, D-11, D-12, D-15, D-19).**
   - Accept: `Key.encoder` marks thumb key T3 on both halves, and T3 stays in `layout.keys(side)`. `CHAIN` has 36 keys, without T3. `layout/pins.py` names GP24 / GP25 `ENC_A` / `ENC_B`. `layout/encoder.py` gives the footprint angle, the origin, the seven pad points and the part envelope. `diode()` returns the key centre for the encoder key. `layout.json` carries `"encoder": true` on T3.
-  - Verify: `uv run pytest layout` (52 passed). `uv run python -m layout.export --check` (the files on disk equal the generator's output). `just layout-check` also compares with the committed tree, so it waits for the commit.
+  - Verify: `uv run pytest layout` (52 passed). `uv run python -m layout.export --check` (the files on disk equal the generator's output). `just layout-check` also compares with the committed tree; it passed on `3b7e127`.
   - Files: `layout/` (new: `encoder.py`, `tests/test_encoder.py`), `layout/build/layout.json`, `docs/images/layout.svg`. Size: M. Depends on: none.
 - [x] **T-20. Case: the encoder in the open key well, the spacer opening, the knob limits (D-16, D-17).**
   - Accept: the top shell, the tray and both plate DXFs are byte-identical to rev B's (case revision A5). The spacer's T3 opening clears the encoder's terminals. `encoder_check()` fails `just model` under 0.5 mm to the top, the tray or the spacer, for a knob that lands on the collar, and for a knob within 0.9 mm of a keycap. `docs/case.md` gives the knob limits.
@@ -301,7 +303,7 @@ This phase did not follow two rules of this file. Both differences are open work
 - [x] **T-23. PCB fab: both order packages, the placement proofs and the renders (D-18).**
   - Accept: the JLC and PCBWay packages of both sides carry `ENC135` with its CPL row and the two remarks (the Alps soldering limits, the packing). `cpl_check` proves every fitted part against JLC's footprints, the encoder included. `jlc_check` passes, its plated-slot rule (`jlc_check.py facts`, stage P) included. The PCB renders, the CPL images and the board STEPs are regenerated, and `just fitcheck` reads the rev C STEPs.
   - Verify: `just pcb-fab <side>`, `just pcb-production <side>` and `just pcb-production-check <side>` for both sides; `just pcb-cpl-images`; `just fitcheck` (0 mm³).
-  - Result on 2026-12-04, both sides: `cpl_check` 201 of 201 (board, panel and bare board), panel DRC 0 / 0 / 0, `jlc_check` 12 passed, `just pcb-production-check` with no difference, 20 placement drawings (the encoder's is new), `just fitcheck` 317 bodies and 0.0000 mm³. `just pcb-render-check` compares with the committed renders, so it waits for the commit.
+  - Result on 2026-12-04, both sides: `cpl_check` 201 of 201 (board, panel and bare board), panel DRC 0 / 0 / 0, `jlc_check` 12 passed, `just pcb-production-check` with no difference, 20 placement drawings (the encoder's is new), `just fitcheck` 317 bodies and 0.0000 mm³. After the commit, `just pcb-render-check` passed on both halves, locally and in CI (0 pixels differ).
   - Files: `pcb/scripts/` (`package.py`, `pcbway.py`, `cpl_check.py`, `cpl_svg.py`, `jlc_check.py`, `jlc_footprints.*`, `jlc_rotations.csv`, `mpn.json`, `panel.json`, `stage_p.sh`), `pcb/production/`, `docs/images/pcb-*.png`, `docs/images/cpl-*.svg`. Size: M. Depends on: T-22.
 - [x] **T-24. Integration tests for rev C.**
   - Accept: `tests/integration` passes on the rev C boards: 36 LEDs per half in the pin and chain tests, the encoder's pads against its datasheet pin table, and the firmware's knob pins against the PCB nets.
@@ -328,11 +330,11 @@ This phase did not follow two rules of this file. Both differences are open work
   - Verify: `just fw-check-tests`. The gate fails on a scratch copy with one changed value.
   - Result on 2026-12-04, as a review fix: a test alone, `firmware/zmk/tests/test_worxboard2_mirror.py`, which `just fw-check-tests`, `just fw` and the firmware workflow already run. `just fw-check-tests` ran 25 tests, OK. Seven scratch copies with one changed value each (phases uncrossed, the EC11 choice removed, chain length 37, the trigger on its own thread, the sensors swapped, the right half enabling the left knob, 80 steps) fail it.
   - Files: `firmware/zmk/scripts/fw_check.py`, `firmware/firmware.just`, `firmware/zmk/tests/`. Size: S.
-- [ ] **T-30 [owner].** Review D-5 to D-19 and the departures in deviation REVC-12 (PR-22 among them), and revise what should differ. Then decide about the commits, the push and the PR (no CI has run for rev C), and about the release (`v0.4.0-revC`, D-7).
+- [ ] **T-30 [owner].** Review D-5 to D-19 and the departures in deviation REVC-12 (PR-22 among them), and revise what should differ. Then decide about the release (`v0.4.0-revC`, D-7). The commit and the push are done: rev C is on `main` (`3b7e127`), and CI is green on it.
 
 #### Checkpoint 4 (rev C desk-verified)
 
-- [ ] T-22 to T-26 are done and the Definition of Done holds on the PR: CI green on `layout`, `firmware`, `pcb` and `case`, with the `rebuild` and `production` jobs. State on 2026-12-04: T-22 to T-26 are done locally. Nothing is committed: the commit, the push and the PR wait for the owner (T-30), and CI can run only after them.
+- [x] T-22 to T-26 are done and the Definition of Done holds on the commit (no PR, at the owner's request): CI green on `layout`, `firmware`, `pcb` and `case`, with the `rebuild` and `production` jobs, on `3b7e127` (2026-12-04).
 - [ ] The owner has confirmed or revised D-5 to D-19 and the departures in REVC-12, PR-22 among them (T-30).
 - [ ] The release: version 0.4.0 and the tag `v0.4.0-revC` only on the owner's word (D-7).
 - [ ] Phase 3 then runs on the rev C boards (owner): the stock check covers C470754, and JLC answers the encoder questions of REVC-11 at file confirmation.

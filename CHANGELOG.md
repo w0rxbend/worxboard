@@ -11,8 +11,8 @@ both halves, in place of the End and PgDn switches
 ([deviations REVC-1 to REVC-12](docs/deviations.md#revc-rev-c-a-rotary-encoder-with-push-switch-at-thumb-key-t3-layout-pcb-firmware-case-docs)).
 The part, the pins, the pose, the pull-ups and the knob functions are defaults that the owner has
 not confirmed yet ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19). Its gates passed locally on
-2026-12-04 ([verification.md](docs/verification.md#rev-c-results)). It is not committed, no CI has
-run for it, and it is not built.
+2026-12-04, and CI is green on its commit `3b7e127`
+([verification.md](docs/verification.md#rev-c-results)). It is not built.
 
 ### Added
 
@@ -104,8 +104,7 @@ run for it, and it is not built.
 
 ### Known issues
 
-- Nothing of rev C is committed or built, and no CI has run for it. The knob direction, one action
-  per detent, the click and the right knob over the split link are checked in bring-up first
+- No rev C board is built. The knob direction, one action per detent, the click and the right knob over the split link are checked in bring-up first
   ([bringup.md](docs/bringup.md), [firmware.md](docs/firmware.md#known-issues)).
 - JLCPCB must confirm at file confirmation how it solders the encoder (iron or wave), that it can
   handle and pack a part 24.5 mm high, and that it does not wash the boards (REVC-11).

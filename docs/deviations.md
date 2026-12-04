@@ -2846,8 +2846,9 @@ built.
 ### REVC-12. Result: the rev C boards and order packages (local runs of 2026-12-04)
 
 Both halves were routed again in full, with the rev B seeds (`KIID_SEED` left 0x4, right 0x1), in
-the working tree of `feat/revc-encoders`. Nothing is committed, so no CI job has run on rev C, and
-no rev C board has been ordered or built. Every figure below is from a local run.
+the working tree of `feat/revc-encoders`, committed as `3b7e127` on `main`. Every figure below is
+from a local run; CI then passed on that commit, both from-scratch rebuilds included
+([verification.md](verification.md#rev-c-results), row 12). No rev C board has been ordered or built.
 
 | Check | Left | Right |
 |---|---|---|

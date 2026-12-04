@@ -384,8 +384,8 @@ def guide_index() -> Page:
         '<p class="lede">worxboard is free and open source, so nobody sells it: you order the parts from the factories '
         "yourself and put them together. These pages take you through it in five steps, from the first upload to a "
         "keyboard you type on.</p>"
-        '<blockquote class="alert important"><p><b>Important</b> Revision C passes every check on the design files in a '
-        "local run, but CI has not run on it yet, and no board has been ordered or built. Order two assembled boards "
+        '<blockquote class="alert important"><p><b>Important</b> Revision C passes every check on the design files, '
+        "locally and in CI, but no board has been ordered or built. Order two assembled boards "
         "per half, then flash and test them before you pay for the aluminium case. "
         f'<a href="{REPO}/blob/main/docs/verification.md#rev-c-results">What is verified</a></p></blockquote>'
         f'<ol class="path">{steps}</ol>')

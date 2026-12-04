@@ -11,8 +11,8 @@ is its own item.
 > **rev C**, which adds a rotary encoder with push switch at thumb key T3 of each half
 > ([deviations REVC](deviations.md#revc-rev-c-a-rotary-encoder-with-push-switch-at-thumb-key-t3-layout-pcb-firmware-case-docs)).
 > The rev C boards and order packages passed their gates locally on 2026-12-04
-> ([verification.md](verification.md#rev-c-results)). Nothing of rev C is committed yet, no CI has
-> run for it, and no board has been **built**.
+> ([verification.md](verification.md#rev-c-results)). CI is green on its commit `3b7e127`, and
+> no board has been **built**.
 > Read the price from PCBWay's quote: this repo has no estimate for it. Order 2 assembled boards per side (one spare), test them
 > ([build guide](buildguide_en.md)), and only then order the case in aluminium.
 

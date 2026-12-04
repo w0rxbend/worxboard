@@ -744,6 +744,6 @@ The key and mounting-hole coordinates come from the original ErgoDox PCB by Fred
 
 <a href="#-contents">⬆️ Back to contents</a>
 
-<sub>⌨️ worxboard rev C · per-key RGB · rotary encoders · four layers · gates passed locally, no CI yet, not orderable yet · KiCad 10 · build123d · ZMK</sub>
+<sub>⌨️ worxboard rev C · per-key RGB · rotary encoders · four layers · gates passed locally and in CI, not orderable yet · KiCad 10 · build123d · ZMK</sub>
 
 </div>

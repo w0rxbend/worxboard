@@ -113,7 +113,7 @@ and loading fees. The full estimate is in [ordering-jlcpcb.md](ordering-jlcpcb.m
 The gates of spec §7 blocked **ordering**. G1 and G2 pass. G3 passed for rev A; for rev B its stock
 check stays open until the order day. The evidence is in [verification.md](verification.md); this
 table is its summary. For rev C the gates ran again on the rev C boards and order packages,
-locally on 2026-12-04 and before any commit or CI run ([rev C results](verification.md#rev-c-results)):
+locally on 2026-12-04 and then in CI on commit `3b7e127` ([rev C results](verification.md#rev-c-results)):
 G1's J3 check passed in stages C and D, `just model` passed, and the fit check reported 0 mm³ on
 both halves. Rev C's stock check, too, stays open until the order day.
 

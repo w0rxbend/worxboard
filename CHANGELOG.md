@@ -102,6 +102,11 @@ not confirmed yet ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19). Its gates
 - `layout.svg` shows a knob at T3 and says rev C. The microsite's viewer draws the encoder and a
   stand-in knob there.
 
+### Fixed
+
+- Docs: the README's footer, the gate summary of `docs/bom.md` and the rev C note of the build
+  guide no longer say that no CI has run on rev C; they say it passed in CI on `3b7e127`.
+
 ### Known issues
 
 - No rev C board is built. The knob direction, one action per detent, the click and the right knob over the split link are checked in bring-up first

@@ -10,8 +10,8 @@ the displays, the switches, the keycaps and the two knobs.
 > [!IMPORTANT]
 > Rev C (rev B plus a rotary encoder with push switch at thumb key T3 of each half, in place of the
 > End and PgDn switches, [deviations.md](deviations.md)) has **not been built yet**. Nothing has run
-> on hardware. Its boards and order packages passed their gates locally on 2026-12-04, before any
-> commit or CI run ([verification.md](verification.md#rev-c-results)). Order the boards as
+> on hardware. Its boards and order packages passed their gates locally on 2026-12-04, and then in
+> CI on commit `3b7e127` ([verification.md](verification.md#rev-c-results)). Order the boards as
 > [ordering-jlcpcb.md](ordering-jlcpcb.md) describes. Read [electrical.md](electrical.md) once before
 > you start.
 

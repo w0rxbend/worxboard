@@ -72,7 +72,7 @@ not confirmed yet ([PLANS.md](PLANS.md#owner-decisions), D-5 to D-19). Its gates
   The pictures are AVIF with a WebP fallback, 2.3 MB in all, and `renders/og.jpg` is the new link
   preview. `tests/integration/test_site_pictures.py` checks that every picture the page names is
   committed and every committed one is used. New dependency group `renders` (NumPy, Pillow,
-  Playwright), for the renders only.
+  Playwright), for the renders only. CI is green on `7b11ca7`.
 
 ### Changed
 

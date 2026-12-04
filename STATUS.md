@@ -179,3 +179,12 @@ until the owner revises one.
   layout tests; 158 integration tests passed, 84 skipped by design without fab and firmware
   outputs), `firmware` (six builds), `case`, and `pcb` with both from-scratch rebuilds, both order
   packages, the DRC and render jobs, the CPL drawings and the fit check.
+- 2026-12-04. At the owner's request, the microsite was redesigned and went to `main` without a
+  PR: `e15230a` (three texts still said that no CI had run on rev C), `ee4481c` (the redesign:
+  studio renders of the model over Grok Imagine backdrops), `e76a393` and `7b11ca7` (two older
+  page bugs: the page scrolled sideways on phones, and a focused swatch showed no ring). No layout,
+  PCB, case or firmware input changed. Before the push, locally: a second full `just site-renders`
+  wrote all 55 pictures byte for byte the same, 245 integration tests passed with none skipped,
+  and `just docs-check` was clean. CI on `7b11ca7` is green: `layout` (52 layout tests; 161
+  integration tests passed, 84 skipped by design), `firmware`, `case`, and `pcb` with both
+  from-scratch rebuilds (runs 47409362487, 47409362389, 47409362592, 47409362465).

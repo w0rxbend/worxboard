@@ -35,7 +35,9 @@ ERC and netlist check, the DRC with `checks.py`, the fab outputs, the render che
 package rebuilt byte for byte, `pcbway/` included; the case tests, `just model`, the plates,
 `just fitcheck`, `just corners`, the renders, `just order` and the case `production-check`;
 `pytest tests/integration` (245 passed, 0 skipped); `just docs-check`; `just site`; and a dry run of
-the release assembly.
+the release assembly. CI is green on the release commit `6da193f` (`pcb` run 47428185758, with both
+from-scratch rebuilds), and the tag's release run 47434747638 rebuilt the firmware, both boards'
+fab outputs and the case, passed 248 integration tests with none skipped, and published the assets.
 
 | # | Gate | Left | Right |
 |---|---|---|---|

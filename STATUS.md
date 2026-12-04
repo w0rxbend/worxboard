@@ -9,7 +9,7 @@ The resume point for the production-readiness workflow ([`GOALS.md`](GOALS.md),
 - **Level:** rev C is below L1: CI is green on its commit `3b7e127`, and the owner confirmed its defaults and accepted PR-22 (T-30), but PR-01 and PR-02 stay open until T-12, as for rev B, and PR-20 until T-28. Rev B (`v0.3.0-revB`) is below L1 too: CI is green on its release commit `c41549c`, but PR-01 and PR-02 stay open until T-12.
 - **Next task:** T-12 on the order day (owner), from `v0.4.0-revC`: `just pcb-stock left 5` / `right 5`, the quote, and the placement preview ([ordering-pcbway.md](docs/ordering-pcbway.md) or [ordering-jlcpcb.md](docs/ordering-jlcpcb.md)). Agent task still open: T-28 (PR-20).
 - **Board revision:** rev C, the pre-release `v0.4.0-revC` (the boards of `3b7e127`): routed, CI green, not built. Board sha256: left `f4bfd476bcc5e599…`, right `1a1b95df2c5f3bc6…` (deviation REVC-12). The release before it is rev B, the pre-release `v0.3.0-revB` (re-routed for the crystal swap, REVB-10; not built). `v0.2.0-revB` is the routing before the swap.
-- **Last verified commit:** `3b7e127` (rev C): CI green on `layout`, `firmware`, `case` and `pcb` (runs 47348268429, 47348268570, 47348268503, 47348268479). Both boards rebuilt from scratch byte for byte, both order packages equal `pcb/production`, and the renders differ by 0 pixels. Rev B's is `c41549c`, the release commit of `v0.3.0-revB`.
+- **Last verified commit:** `6da193f`, the release commit of `v0.4.0-revC`: CI green on `layout`, `firmware`, `case` and `pcb` (runs 47428185666, 47428185782, 47428185703, 47428185758), and the tag's release run 47434747638 published the pre-release. The boards are those of `3b7e127` (rev C): CI green on `layout`, `firmware`, `case` and `pcb` (runs 47348268429, 47348268570, 47348268503, 47348268479). Both boards rebuilt from scratch byte for byte, both order packages equal `pcb/production`, and the renders differ by 0 pixels. Rev B's is `c41549c`, the release commit of `v0.3.0-revB`.
 
 ## Open findings
 
@@ -184,3 +184,9 @@ revision**, and accepted the four departures of the routed boards in REVC-12, PR
   `worxboard-<version>-pcbway-pcba.zip` (both halves' PCBWay uploads and `GUIDE.md`, the PCBWay
   guide with its links pointing into the zip); `docs/ordering-pcbway.md` gets "Get the files".
   Released as the pre-release `v0.4.0-revC`.
+- 2026-12-05. CI on the release commit `6da193f` is green: `layout`, `firmware`, `case`, and
+  `pcb` with both from-scratch rebuilds (runs 47428185666, 47428185782, 47428185703,
+  47428185758). The tag `v0.4.0-revC` ran all five workflows green; its release run 47434747638
+  passed 248 integration tests with none skipped and published the pre-release with 15 assets.
+  The downloaded assets match `SHA256SUMS.txt`, and every file of
+  `worxboard-v0.4.0-revC-pcbway-pcba.zip` but `GUIDE.md` equals the committed one byte for byte.

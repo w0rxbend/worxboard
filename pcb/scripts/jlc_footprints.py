@@ -36,10 +36,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from mpn import USER_AGENT  # noqa: E402
+
 UNIT = 0.254                       # EasyEDA canvas unit: 10 mil
 API = "https://lceda.cn/api/products/{}/components?version=6.4.7"
 LCSC_API = "https://wmsc.lcsc.com/ftps/wm/product/detail?productCode={}"
-UA = {"User-Agent": "Mozilla/5.0 (worxboard jlc_footprints.py)"}
+UA = {"User-Agent": USER_AGENT}    # mpn.py's generic browser: no project name goes to outside services
 OUT = HERE / "jlc_footprints.json"
 # Fallbacks named in design.py / docs (socket, crystal, display socket): checked so a swap stays safe
 FALLBACKS = ["C49352235", "C49304726", "C9002", "C46061764"]

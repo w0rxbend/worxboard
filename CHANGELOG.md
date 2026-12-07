@@ -6,6 +6,13 @@ publish gerbers, BOM/CPL, UF2 firmware and case files.
 
 ## [Unreleased]
 
+### Added
+
+- [docs/electrical.md](docs/electrical.md#power-and-voltage-review-rev-c-2026-12-07): a power and
+  voltage review of rev C. It finds no blocker, lists the margins with their findings (the cable-fed
+  half's LED voltage, the left VBUS neck, the current before enumeration, TRRS hot-plug, the left
+  flash GND path), and names the bring-up steps that measure them.
+
 ## [0.4.0-revC] - 2026-12-04
 
 Rev C, at the owner's request (December 2026): a rotary encoder with push switch at thumb key T3 of

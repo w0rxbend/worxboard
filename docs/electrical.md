@@ -130,6 +130,35 @@ VLED ── U7 SN74LV1T34 VCC (C22 100 nF), every LED VDD (each with its own 100
   pull-downs, which early RP2350 steppings get wrong (E9). A future RP2350 board must use the A4
   stepping, which fixes it; keep that requirement.
 
+### Power and voltage review (rev C, 2026-12-07)
+
+A summary of the rev C power design from this page and the findings in
+[PLANS.md](../PLANS.md#findings). No figure here is new: each one is an estimate from this page or
+a `checks.py` result on the routed boards, and none is a measurement yet.
+
+**Verdict: no blocker in power or voltage.** Each half takes USB-C VBUS through D1 to VSYS (about
+4.6 V) and the AP2112K to 3V3; its 250 mV dropout leaves margin where a 1117-type part would not.
+Two hosts at once cannot back-feed each other, F1 limits the cable's power line to 500 mA hold, both
+USB and TRRS have ESD clamps, U6 limits VLED to 0.45 A, and the 8 % brightness cap keeps a half at
+about 177–191 mA at full white (about 355–385 mA from one port for both halves). Every RP2040 supply
+pin is within 11.29 mm (left) / 11.41 mm (right) of copper of a cap, against the 12 mm gate.
+
+**Margins to keep in mind:**
+
+| Item | Figure | What to do |
+|---|---|---|
+| Cable-fed right half at full white ([power path](#power-path)) | about 4.2–4.4 V at a 5.0 V port, 4.0–4.2 V at 4.75 V; the LEDs need 3.7 V | Use a 5 V port. On a weak hub (4.4 V) it falls to about 3.6–3.8 V: use split-power mode (JP1 cut on both halves) |
+| Left VBUS necked to 0.25 mm near J1 (PR-05, deferred to T-27) | worst case about 0.95 A against about 0.88 A for a 10 °C rise; normal load about 0.4 A | Nothing in normal use; fix with the deferred copper batch |
+| Current before enumeration and plug-in capacitance (PR-11, [review notes](#review-notes-kept-rev-b-deviations-revb-3)) | about 105–135 mA against USB's 100 mA; about 60 µF against USB's nominal 10 µF | Documented; no host is known to enforce either |
+| TRRS hot-plug and one-sided split power (PR-13, PR-12, [TRRS link](#trrs-link)) | a plug tip wipes the powered Ring2 spring; an unpowered half is fed about 3 mA through its RX clamp | Plug the TRRS cable in before USB. In split-power mode, power both halves |
+| Flash GND path, left board (PR-22, accepted by the owner) | C5 to U2 pin 4 is 24.4 mm of GND copper, gate 30 mm (rev B 15.1 mm) | None for rev C; two locked GND vias in a later revision |
+
+**Measure on the first boards** ([bringup.md](bringup.md), PR-19): VSYS and 3V3 at first power
+(steps 2.2 and 2.3: 4.5–4.8 V and 3.23–3.37 V), VLED against VSYS (4.1), the current with the LEDs
+off and at full white for both halves (4.8 and 4.9: about 60 mA and under 400 mA), and VSYS on the
+cable-fed right half at full white (4.10: at least 4.0 V). F1's resistance behind the cable-fed
+figures is a datasheet estimate (REVB-9); if 4.10 reads low, keep the 8 % cap or use split power.
+
 ## TRRS link
 
 | Contact | Left PCB | Right PCB | Why |
